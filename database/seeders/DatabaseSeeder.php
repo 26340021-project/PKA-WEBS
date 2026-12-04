@@ -15,6 +15,10 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        if (filter_var(env('RESET_USER_PASSWORDS', false), FILTER_VALIDATE_BOOLEAN)) {
+            $this->call(ResetPasswordsSeeder::class);
+        }
+
         if (filter_var(env('IMPORT_DB_DUMP', false), FILTER_VALIDATE_BOOLEAN)) {
             $this->call(ImportDumpSeeder::class);
 
