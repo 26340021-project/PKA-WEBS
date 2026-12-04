@@ -1,8 +1,10 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 return new class extends Migration
 {
@@ -35,7 +37,13 @@ return new class extends Migration
                         }
 
                         if ($this->isEncryptionPayload($value)) {
-                            Crypt::decryptString($value);
+                            // Already encrypted. If it was encrypted with a different APP_KEY it cannot be
+                            // read here; leave it untouched instead of failing the whole deploy.
+                            try {
+                                Crypt::decryptString($value);
+                            } catch (DecryptException) {
+                                Log::warning("candidate_profiles #{$profile->id}.{$column} cannot be decrypted with the current APP_KEY; skipped.");
+                            }
 
                             continue;
                         }
