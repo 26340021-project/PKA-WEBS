@@ -221,15 +221,13 @@ class CareerPortalTest extends TestCase
 
         $migration = require database_path('migrations/2026_12_04_000001_encrypt_legacy_candidate_biodata.php');
 
-        try {
-            $migration->up();
-            $this->fail('Invalid existing ciphertext must fail loudly instead of being re-encrypted.');
-        } catch (DecryptException) {
-            $this->assertSame(
-                $invalidCiphertext,
-                DB::table('candidate_profiles')->where('user_id', $candidate->id)->value('nik'),
-            );
-        }
+        // Undecryptable ciphertext is skipped (logged) so the deploy does not crash, and is never re-encrypted.
+        $migration->up();
+
+        $this->assertSame(
+            $invalidCiphertext,
+            DB::table('candidate_profiles')->where('user_id', $candidate->id)->value('nik'),
+        );
     }
 
     public function test_candidate_profile_edit_fields_are_available_on_one_page(): void
