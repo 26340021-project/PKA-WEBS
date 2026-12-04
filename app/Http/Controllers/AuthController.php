@@ -6,8 +6,9 @@ use App\Models\User;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Password as PasswordBroker;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
@@ -41,6 +42,7 @@ class AuthController extends Controller
         $user->forceFill(['role' => 'candidate'])->save();
         Auth::login($user);
         $request->session()->regenerate();
+        $user->sendEmailVerificationNotification();
 
         return redirect()->route('profile.edit')->with('status', 'Akun berhasil dibuat. Lengkapi profil dan CV Anda.');
     }
@@ -72,9 +74,9 @@ class AuthController extends Controller
         }
 
         if (! $this->verifyTurnstile($request, $captchaToken)) {
-                return back()
-                    ->withErrors(['cf-turnstile-response' => 'Verifikasi CAPTCHA gagal. Silakan coba lagi.'])
-                    ->onlyInput('email');
+            return back()
+                ->withErrors(['cf-turnstile-response' => 'Verifikasi CAPTCHA gagal. Silakan coba lagi.'])
+                ->onlyInput('email');
         }
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
@@ -98,6 +100,75 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('home');
+    }
+
+    public function showForgotPassword(): View
+    {
+        return view('auth.forgot-password');
+    }
+
+    public function sendResetLink(Request $request): RedirectResponse
+    {
+        $request->validate(['email' => ['required', 'email']]);
+
+        $status = PasswordBroker::sendResetLink($request->only('email'));
+
+        return $status === PasswordBroker::RESET_LINK_SENT
+            ? back()->with('status', 'Tautan pemulihan kata sandi telah dikirim.')
+            : back()->withInput($request->only('email'))
+                ->withErrors(['email' => 'Email tersebut tidak ditemukan.']);
+    }
+
+    public function showResetPassword(Request $request, string $token): View
+    {
+        return view('auth.reset-password', [
+            'token' => $token,
+            'email' => $request->query('email'),
+        ]);
+    }
+
+    public function resetPassword(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'token' => ['required'],
+            'email' => ['required', 'email'],
+            'password' => ['required', 'confirmed', Password::min(12)->letters()->mixedCase()->numbers()->symbols()],
+        ]);
+
+        $status = PasswordBroker::reset(
+            $request->only('email', 'password', 'password_confirmation', 'token'),
+            function (User $user, string $password): void {
+                $user->forceFill([
+                    'password' => $password,
+                    'remember_token' => Str::random(60),
+                ])->save();
+            },
+        );
+
+        return $status === PasswordBroker::PASSWORD_RESET
+            ? redirect()->route('login')->with('status', 'Kata sandi berhasil diperbarui.')
+            : back()->withInput($request->only('email'))
+                ->withErrors(['email' => 'Tautan pemulihan tidak valid atau sudah kedaluwarsa.']);
+    }
+
+    public function showVerifyEmail(Request $request): RedirectResponse|View
+    {
+        if ($request->user()->hasVerifiedEmail()) {
+            return redirect()->route('dashboard');
+        }
+
+        return view('auth.verify-email');
+    }
+
+    public function sendVerificationNotification(Request $request): RedirectResponse
+    {
+        if ($request->user()->hasVerifiedEmail()) {
+            return redirect()->route('dashboard');
+        }
+
+        $request->user()->sendEmailVerificationNotification();
+
+        return back()->with('status', 'Tautan verifikasi baru telah dikirim.');
     }
 
     private function verifyTurnstile(Request $request, string $token): bool

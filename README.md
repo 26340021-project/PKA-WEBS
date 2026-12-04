@@ -49,9 +49,13 @@ Buka `http://localhost/PKAWEBS/public/` melalui Apache XAMPP. CSS dan JavaScript
 php artisan test
 ```
 
+Workflow GitHub Actions `.github/workflows/tests.yml` menjalankan suite Laravel pada push dan pull request.
+
 Jangan gunakan CV atau data kandidat sungguhan pada lingkungan demonstrasi. Konfigurasikan HTTPS, email, penyimpanan, dan kebijakan retensi data sebelum penggunaan produksi.
 
 Untuk mengaktifkan CAPTCHA, buat widget **Cloudflare Turnstile** untuk hostname aplikasi, lalu isi `TURNSTILE_SITE_KEY` dan `TURNSTILE_SECRET_KEY` pada `.env`. Setelah mengubah konfigurasi, jalankan `php artisan config:clear`. Kedua nilai wajib tersedia; tanpa secret key, login dan registrasi ditolak.
+
+Pemulihan kata sandi tersedia melalui tautan **Lupa kata sandi** pada halaman login. Verifikasi email dikirim saat registrasi dan dapat dikirim ulang dari halaman `/email/verify`. Kedua fitur memerlukan konfigurasi email nyata agar tautan diterima pengguna.
 
 ## Admin HRD dan email
 
@@ -66,3 +70,7 @@ Masukkan nama, email `putrakusumaagung@gmail.com` (atau email admin lain), dan k
 Notifikasi aplikasi diarahkan ke `HRD_EMAIL` (default `putrakusumaagung@gmail.com`). Untuk pengiriman email sebenarnya, isi `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, dan `MAIL_FROM_ADDRESS` dengan kredensial SMTP yang sah pada `.env`, lalu jalankan `php artisan config:clear`. Nilai bawaan `MAIL_MAILER=log` hanya mencatat email ke log dan bukan mengirimkannya.
 
 Admin HRD dapat membuka **Dashboard HRD** untuk mengelola lowongan, melihat lamaran, mengunduh CV, mengubah status (termasuk sedang diproses dan diterima), serta mengirim pesan melalui chat portal. Tombol email membuka aplikasi email dan tombol WhatsApp membuka percakapan WhatsApp kandidat jika nomor telepon tersedia; pengiriman WhatsApp otomatis memerlukan integrasi WhatsApp Business API yang dikonfigurasi terpisah.
+
+## Layanan matcher Python
+
+Laravel menggunakan algoritma lokal sebagai fallback. Untuk mengaktifkan FastAPI matcher, jalankan `python -m uvicorn services.matcher.main:app --host 127.0.0.1 --port 8000`, lalu set `MATCHER_URL=http://127.0.0.1:8000` pada `.env` dan jalankan `php artisan config:clear`. Jika layanan tidak tersedia atau tidak merespons, Laravel otomatis memakai pencocokan keahlian lokal.

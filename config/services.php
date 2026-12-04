@@ -40,4 +40,8 @@ return [
         'secret_key' => env('TURNSTILE_SECRET_KEY'),
     ],
 
+    'matcher' => [
+        'url' => env('MATCHER_URL'),
+    ],
+
 ];

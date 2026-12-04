@@ -12,6 +12,9 @@
             <span class="section-kicker">AKUN KANDIDAT</span>
             <h2>Masuk ke akunmu.</h2>
             <p class="auth-intro">Belum punya akun? <a href="{{ route('register') }}">Daftar gratis <span aria-hidden="true">↗</span></a></p>
+            @if (session('status'))
+                <div class="form-alert" role="status">{{ session('status') }}</div>
+            @endif
             @if ($errors->any())
                 <div class="form-alert" role="alert">Periksa kembali email dan kata sandi yang kamu masukkan.</div>
             @endif
@@ -30,6 +33,7 @@
                     </button>
                 </div>
                 @error('password')<span class="field-error">{{ $message }}</span>@enderror
+                <p class="auth-intro"><a href="{{ route('password.request') }}">Lupa kata sandi?</a></p>
                 @if (config('services.turnstile.site_key'))
                     <div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}"></div>
                 @else

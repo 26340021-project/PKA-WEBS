@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\CareerListing;
 use App\Models\JobRecommendation;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 
 class JobMatchController extends Controller
 {
@@ -47,6 +49,33 @@ class JobMatchController extends Controller
 
     private function matchSkills(array $candidateSkills, array $requiredSkills): array
     {
+        $matcherUrl = config('services.matcher.url');
+        if (is_string($matcherUrl) && trim($matcherUrl) !== '') {
+            try {
+                $response = Http::acceptJson()
+                    ->timeout(3)
+                    ->post(rtrim($matcherUrl, '/').'/match', [
+                        'candidate_skills' => array_values($candidateSkills),
+                        'required_skills' => array_values($requiredSkills),
+                    ]);
+
+                if ($response->successful()) {
+                    $data = $response->json();
+                    if (is_array($data) && isset($data['match_percent'], $data['matched_skills'], $data['missing_skills'], $data['required_count'])) {
+                        return [
+                            'match_percent' => (int) $data['match_percent'],
+                            'matched_skills' => array_values($data['matched_skills']),
+                            'missing_skills' => array_values($data['missing_skills']),
+                            'required_count' => (int) $data['required_count'],
+                            'method' => is_string($data['method'] ?? null) ? $data['method'] : 'python_matcher',
+                        ];
+                    }
+                }
+            } catch (ConnectionException $exception) {
+                report($exception);
+            }
+        }
+
         $candidateByKey = [];
         foreach ($candidateSkills as $skill) {
             $key = $this->normalizeSkill($skill);
