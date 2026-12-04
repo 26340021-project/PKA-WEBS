@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{{ $title ?? 'Karier PT Putra Kusuma Agung' }}</title>
+    <link rel="icon" href="{{ asset('images/pka-logo.jpeg') }}">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
+    <script src="{{ asset('js/app.js') }}?v={{ filemtime(public_path('js/app.js')) }}" defer></script>
+</head>
+<body>
+    <div class="page-shell">
+        <header class="site-header">
+            <a class="brand" href="{{ route('home') }}" aria-label="Beranda karier PT Putra Kusuma Agung">
+                <img src="{{ asset('images/pka-logo.jpeg') }}" alt="Logo PT Putra Kusuma Agung">
+                <span class="brand-copy">
+                    <strong>PUTRA KUSUMA AGUNG</strong>
+                    <small>CAREER PORTAL <span>·</span> SEMARANG</small>
+                </span>
+            </a>
+            <button class="menu-toggle" type="button" aria-label="Buka navigasi" aria-expanded="false" data-menu-toggle>
+                <span></span><span></span><span></span>
+            </button>
+            <nav class="main-nav" data-menu>
+                <a href="{{ route('home') }}" @class(['is-active' => request()->routeIs('home') || request()->routeIs('jobs.*')])>Jelajahi lowongan</a>
+                @auth
+                    @if (auth()->user()->role === 'hrd')
+                        <a href="{{ route('hrd.dashboard') }}" @class(['is-active' => request()->routeIs('hrd.*')])>Dashboard HRD</a>
+                    @else
+                        <a href="{{ route('dashboard') }}" @class(['is-active' => request()->routeIs('dashboard')])>Dashboard</a>
+                        <a href="{{ route('profile.edit') }}" @class(['is-active' => request()->routeIs('profile.*')])>Profil &amp; CV</a>
+                    @endif
+                    <span class="nav-user">{{ auth()->user()->name }}</span>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button class="button button-outline button-small" type="submit">Keluar</button>
+                    </form>
+                @else
+                    <a href="{{ route('login') }}" @class(['is-active' => request()->routeIs('login')])>Masuk</a>
+                    <a class="button button-primary button-small" href="{{ route('register') }}">Buat akun <span aria-hidden="true">↗</span></a>
+                @endauth
+            </nav>
+        </header>
+
+        @if (session('status'))
+            <div class="flash-message" role="status">{{ session('status') }}</div>
+        @endif
+        @if ($errors->has('application'))
+            <div class="flash-message flash-error" role="alert">{{ $errors->first('application') }}</div>
+        @endif
+
+        <main>
+            @yield('content')
+        </main>
+
+        <footer class="site-footer">
+            <section class="footer-location" aria-labelledby="footer-location-title">
+                <div class="footer-location-copy">
+                    <span class="section-kicker">LOKASI KAMI</span>
+                    <h2 id="footer-location-title">PT PUTRA KUSUMA AGUNG SEMARANG.</h2>
+                    <p class="footer-address">Jl. Cakrawala Gg. Tengah No. 4, Gisikdrono, Kec. Semarang Barat, Kota Semarang, Jawa Tengah 50149</p>
+                    <a class="button button-dark footer-directions" href="https://maps.app.goo.gl/PGaubjDnJkHfxUYK9" target="_blank" rel="noopener noreferrer">
+                        Buka petunjuk arah <span aria-hidden="true">↗</span>
+                    </a>
+                    <span class="footer-location-note">Peta menunjukkan lokasi berdasarkan alamat kantor. Buka Google Maps untuk navigasi.</span>
+                </div>
+                <div class="footer-map-scene">
+                    <div class="footer-map-frame">
+                        <iframe
+                            src="https://www.google.com/maps?q=-6.9813218%2C110.386947&z=16&output=embed"
+                            title="Peta lokasi PT Putra Kusuma Agung di Gisikdrono, Semarang"
+                            loading="lazy"
+                            referrerpolicy="no-referrer-when-downgrade"
+                            allowfullscreen>
+                        </iframe>
+                        <span class="footer-map-label"><i aria-hidden="true"></i> PKA <span>·</span> SEMARANG</span>
+                    </div>
+                </div>
+            </section>
+           
+        </footer>
+    </div>
+    @include('partials.faq-chat')
+</body>
+</html>

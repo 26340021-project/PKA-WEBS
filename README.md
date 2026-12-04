@@ -1,0 +1,68 @@
+# Portal Karier PT Putra Kusuma Agung
+
+Portal karier berbasis Laravel 12 untuk melihat posisi, membuat profil kandidat, menyimpan CV PDF secara privat, dan mengirim lamaran. Tampilan menggunakan CSS dan JavaScript tanpa proses build frontend tambahan.
+
+> **Penting:** sembilan posisi awal disusun dari poster rekrutmen yang diberikan. Poster tidak mencantumkan gaji atau batas lamaran, sehingga kedua informasi tersebut dibiarkan kosong. Konfirmasi kembali masa berlaku dan kriteria usia/gender yang tercantum sebelum publikasi.
+
+## Fitur
+
+- Halaman lowongan publik dengan pencarian, filter divisi, detail, dan posisi terkait.
+- Sembilan posisi dari poster rekrutmen awal: enam posisi farmasi, Staff Administrasi & Finance, Operator Sprayman, dan Operator Sample Maker Finishing. Poster ditampilkan pada kartu dan halaman detail lowongan.
+- HRD dapat memilih poster pada formulir lowongan; aset visual tersimpan di `public/images/jobs/`.
+- Registrasi, login, dashboard kandidat, dan status lamaran.
+- Profil kandidat/CV dengan unggah PDF privat (maksimal 5 MB) dan unduh hanya oleh pemilik akun.
+- Form biodata kandidat mencakup identitas, pendidikan formal, tiga riwayat kerja, kontak keluarga darurat, serta unggahan KTP, ijazah, sertifikat, dan berkas lain. HRD dapat melihat detail biodata dan mengunduh dokumen melalui halaman detail kandidat.
+- NIK, alamat rinci, data lahir, gender, dan kontak keluarga darurat dienkripsi di database; dokumen disimpan di disk privat dan hanya dapat diunduh oleh HRD berwenang.
+- Pencegahan lamaran ganda pada posisi yang sama.
+- Dashboard HRD dengan kontrol akses berbasis peran dan halaman terpisah untuk ringkasan, lowongan, lamaran, inbox, serta akun kandidat.
+- CRUD akun kandidat dengan detail profil, foto dan CV privat, persyaratan lowongan, serta riwayat lamaran. Akun dapat dinonaktifkan atau diaktifkan kembali tanpa menghapus riwayat.
+- Percakapan HRD-kandidat per lamaran dengan pembatasan pengiriman pesan, serta widget FAQ otomatis berbasis aturan lokal tanpa API eksternal.
+- Tinjauan lamaran, pengelolaan status, unduhan CV privat, dan tautan email/WhatsApp untuk HRD.
+- Email pemberitahuan lamaran baru ke alamat HRD dan email status seleksi kepada kandidat.
+- Pembatasan lima percobaan login gagal per kombinasi alamat email/IP serta dua puluh percobaan per IP dalam satu menit, rotasi sesi setelah login, dan validasi kata sandi minimal 12 karakter dengan kombinasi huruf besar/kecil, angka, dan simbol.
+- Verifikasi Cloudflare Turnstile wajib pada registrasi dan login; token CAPTCHA diverifikasi di server dan hostname harus cocok dengan host aplikasi.
+- Rekomendasi posisi dihitung secara lokal dari kecocokan keahlian, disimpan pada database, dan ditampilkan kembali pada dashboard kandidat. Hasilnya adalah petunjuk, bukan keputusan otomatis rekrutmen.
+- Banner full-bleed memakai foto perusahaan yang dikoreksi perspektif, dilengkapi globe SVG yang berputar melalui CSS serta tata letak responsif yang menghormati pengaturan reduced motion.
+
+## Menjalankan Laravel di XAMPP
+
+PHP 8.2 atau lebih baru dan Composer diperlukan. Pastikan modul **Apache** dan **MySQL** aktif di XAMPP.
+
+```powershell
+cd C:\xampp\htdocs\PKAWEBS
+composer install
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+php artisan key:generate
+```
+
+Buat database kosong bernama `pka_careers` di phpMyAdmin (`http://localhost/phpmyadmin`) atau jalankan perintah `CREATE DATABASE pka_careers CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;` di MariaDB. Konfigurasi development XAMPP pada `.env.example` memakai host `127.0.0.1`, port `3306`, dan akun lokal XAMPP `root` tanpa kata sandi; sesuaikan dengan kredensial lokal Anda.
+
+```powershell
+php artisan migrate --seed
+```
+
+Buka `http://localhost/PKAWEBS/public/` melalui Apache XAMPP. CSS dan JavaScript tersedia di `public/`; Node.js, Vite, dan Python tidak diperlukan. `php artisan serve` dapat dipakai untuk pengembangan terpisah dari Apache.
+
+## Pengujian
+
+```powershell
+php artisan test
+```
+
+Jangan gunakan CV atau data kandidat sungguhan pada lingkungan demonstrasi. Konfigurasikan HTTPS, email, penyimpanan, dan kebijakan retensi data sebelum penggunaan produksi.
+
+Untuk mengaktifkan CAPTCHA, buat widget **Cloudflare Turnstile** untuk hostname aplikasi, lalu isi `TURNSTILE_SITE_KEY` dan `TURNSTILE_SECRET_KEY` pada `.env`. Setelah mengubah konfigurasi, jalankan `php artisan config:clear`. Kedua nilai wajib tersedia; tanpa secret key, login dan registrasi ditolak.
+
+## Admin HRD dan email
+
+Setelah migrasi, buat akun admin tanpa kredensial bawaan menggunakan perintah interaktif:
+
+```powershell
+php artisan hrd:create-admin
+```
+
+Masukkan nama, email `putrakusumaagung@gmail.com` (atau email admin lain), dan kata sandi unik yang kuat. Perintah menolak email yang sudah terdaftar dan tidak menyimpan kata sandi awal di source code. Jangan membagikan akun admin kepada kandidat.
+
+Notifikasi aplikasi diarahkan ke `HRD_EMAIL` (default `putrakusumaagung@gmail.com`). Untuk pengiriman email sebenarnya, isi `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, dan `MAIL_FROM_ADDRESS` dengan kredensial SMTP yang sah pada `.env`, lalu jalankan `php artisan config:clear`. Nilai bawaan `MAIL_MAILER=log` hanya mencatat email ke log dan bukan mengirimkannya.
+
+Admin HRD dapat membuka **Dashboard HRD** untuk mengelola lowongan, melihat lamaran, mengunduh CV, mengubah status (termasuk sedang diproses dan diterima), serta mengirim pesan melalui chat portal. Tombol email membuka aplikasi email dan tombol WhatsApp membuka percakapan WhatsApp kandidat jika nomor telepon tersedia; pengiriman WhatsApp otomatis memerlukan integrasi WhatsApp Business API yang dikonfigurasi terpisah.

@@ -1,0 +1,112 @@
+@extends('layouts.app', ['title' => 'Profil & CV — Karier PT Putra Kusuma Agung'])
+
+@section('content')
+    <div class="candidate-profile-page">
+        <div class="breadcrumb"><a href="{{ route('dashboard') }}">Dashboard</a><span>/</span><span>Profil kandidat</span></div>
+        <section class="profile-page-heading candidate-profile-heading">
+            <div class="candidate-profile-heading-copy"><span class="section-kicker">PROFIL KANDIDAT</span><h1>Ceritakan tentang dirimu<span class="heading-dot">.</span></h1><p>Informasi ini membantu tim rekrutmen mengenal pengalaman dan keahlianmu.</p></div>
+            @if ($profile?->photo_path)
+                <img class="profile-avatar candidate-profile-avatar" src="{{ route('profile.photo') }}" alt="Foto profil {{ auth()->user()->name }}">
+            @else
+                <div class="profile-avatar candidate-profile-avatar">{{ str(auth()->user()->name)->substr(0, 1)->upper() }}</div>
+            @endif
+        </section>
+        @if ($errors->has('cv'))
+            <div class="form-alert" role="alert">{{ $errors->first('cv') }}</div>
+        @endif
+        <form class="profile-form candidate-profile-form" method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data">
+            @csrf
+            @method('PUT')
+            <section class="profile-form-section candidate-profile-section">
+                <div class="form-section-intro"><span class="section-kicker">01 / BIODATA</span><h2>Data diri karyawan</h2><p>Lengkapi identitas dan informasi kontak yang diperlukan tim rekrutmen.</p></div>
+                <div class="form-fields">
+                    <div class="form-field"><label class="form-label" for="name">Nama lengkap</label><input class="form-control is-readonly" id="name" value="{{ auth()->user()->name }}" readonly><span class="form-hint">Nama diambil dari akun dan belum dapat diubah.</span></div>
+                    <div class="form-field"><label class="form-label" for="email">Email</label><input class="form-control is-readonly" id="email" value="{{ auth()->user()->email }}" readonly></div>
+                    <div class="form-field"><label class="form-label" for="phone">Nomor telepon</label><input class="form-control" id="phone" name="phone" type="tel" value="{{ old('phone', $profile?->phone) }}" autocomplete="tel" placeholder="+62 8xx xxxx xxxx">@error('phone')<span class="field-error">{{ $message }}</span>@enderror</div>
+                    <div class="form-field"><label class="form-label" for="location">Domisili</label><input class="form-control" id="location" name="location" value="{{ old('location', $profile?->location) }}" autocomplete="address-level2" placeholder="Kota tempat tinggal">@error('location')<span class="field-error">{{ $message }}</span>@enderror</div>
+                    <div class="form-field"><label class="form-label" for="birth_place">Tempat lahir</label><input class="form-control" id="birth_place" name="birth_place" value="{{ old('birth_place', $profile?->birth_place) }}" maxlength="120">@error('birth_place')<span class="field-error">{{ $message }}</span>@enderror</div>
+                    <div class="form-field"><label class="form-label" for="birth_date">Tanggal lahir</label><input class="form-control" id="birth_date" name="birth_date" type="date" value="{{ old('birth_date', $profile?->birth_date) }}">@error('birth_date')<span class="field-error">{{ $message }}</span>@enderror</div>
+                    <div class="form-field"><label class="form-label" for="nik">No. NIK / KTP</label><input class="form-control" id="nik" name="nik" inputmode="numeric" maxlength="16" value="{{ old('nik', $profile?->nik) }}" placeholder="16 digit NIK"><span class="form-hint">NIK dienkripsi saat disimpan.</span>@error('nik')<span class="field-error">{{ $message }}</span>@enderror</div>
+                    <div class="form-field"><label class="form-label" for="gender">Jenis kelamin</label><select class="form-control" id="gender" name="gender"><option value="">Pilih jenis kelamin</option><option value="male" @selected(old('gender', $profile?->gender) === 'male')>Laki-laki</option><option value="female" @selected(old('gender', $profile?->gender) === 'female')>Perempuan</option><option value="undisclosed" @selected(old('gender', $profile?->gender) === 'undisclosed')>Tidak ingin menyebutkan</option></select>@error('gender')<span class="field-error">{{ $message }}</span>@enderror</div>
+                    <div class="form-field form-field-wide"><label class="form-label" for="address">Alamat lengkap</label><textarea class="form-control" id="address" name="address" rows="3" maxlength="1000" autocomplete="street-address">{{ old('address', $profile?->address) }}</textarea>@error('address')<span class="field-error">{{ $message }}</span>@enderror</div>
+                    <div class="form-field form-field-wide"><label class="form-label" for="photo">Foto profil (opsional)</label><input class="form-control file-input" id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp"><span class="form-hint">JPG, PNG, atau WebP. Maksimal 3 MB; foto hanya terlihat di portal saat masuk.</span>@error('photo')<span class="field-error">{{ $message }}</span>@enderror</div>
+                    <div class="form-field form-field-wide"><label class="form-label" for="headline">Headline profesional</label><input class="form-control" id="headline" name="headline" value="{{ old('headline', $profile?->headline) }}" maxlength="140" placeholder="Contoh: Staf administrasi dengan pengalaman 2 tahun">@error('headline')<span class="field-error">{{ $message }}</span>@enderror</div>
+                    <div class="form-field form-field-wide"><label class="form-label" for="summary">Ringkasan diri</label><textarea class="form-control" id="summary" name="summary" rows="4" maxlength="3000" placeholder="Ceritakan pengalaman, minat, dan hal yang ingin kamu capai.">{{ old('summary', $profile?->summary) }}</textarea>@error('summary')<span class="field-error">{{ $message }}</span>@enderror</div>
+                </div>
+            </section>
+            <section class="profile-form-section candidate-profile-section">
+                <div class="form-section-intro"><span class="section-kicker">02 / PENDIDIKAN</span><h2>Pendidikan formal</h2><p>Isi pendidikan terakhir dan informasi kelulusanmu.</p></div>
+                <div class="form-fields">
+                    <div class="form-field"><label class="form-label" for="last_education">Pendidikan terakhir</label><input class="form-control" id="last_education" name="last_education" value="{{ old('last_education', $profile?->last_education) }}" maxlength="120" placeholder="Contoh: SMA / S1">@error('last_education')<span class="field-error">{{ $message }}</span>@enderror</div>
+                    <div class="form-field"><label class="form-label" for="major">Jurusan</label><input class="form-control" id="major" name="major" value="{{ old('major', $profile?->major) }}" maxlength="160">@error('major')<span class="field-error">{{ $message }}</span>@enderror</div>
+                    <div class="form-field"><label class="form-label" for="graduation_year">Tahun lulus</label><input class="form-control" id="graduation_year" name="graduation_year" type="number" min="1950" max="{{ now()->year }}" value="{{ old('graduation_year', $profile?->graduation_year) }}" inputmode="numeric">@error('graduation_year')<span class="field-error">{{ $message }}</span>@enderror</div>
+                    <div class="form-field form-field-wide"><label class="form-label" for="education">Catatan pendidikan (opsional)</label><textarea class="form-control" id="education" name="education" rows="3" maxlength="3000" placeholder="Institusi, program studi, dan keterangan tambahan.">{{ old('education', $profile?->education) }}</textarea>@error('education')<span class="field-error">{{ $message }}</span>@enderror</div>
+                </div>
+            </section>
+            <section class="profile-form-section candidate-profile-section">
+                <div class="form-section-intro"><span class="section-kicker">03 / PENGALAMAN</span><h2>Riwayat kerja &amp; keahlian</h2><p>Tambahkan pengalaman kerja, keahlian, dan pencapaian yang relevan.</p></div>
+                <div class="form-fields">
+                    @php
+                        $workHistory = old('work_history', $profile?->work_history ?? []);
+                        $workHistory = is_array($workHistory) ? $workHistory : [];
+                    @endphp
+                    @for ($index = 0; $index < 3; $index++)
+                        @php($work = is_array($workHistory[$index] ?? null) ? $workHistory[$index] : [])
+                        <div class="form-field form-field-wide candidate-work-entry">
+                            <span class="form-label">Pengalaman kerja {{ $index + 1 }}</span>
+                            <div class="candidate-work-fields">
+                                <label class="form-field"><span class="form-label">Nama perusahaan</span><input class="form-control" name="work_history[{{ $index }}][company]" value="{{ old('work_history.'.$index.'.company', $work['company'] ?? '') }}" maxlength="160"></label>
+                                <label class="form-field"><span class="form-label">Bagian</span><input class="form-control" name="work_history[{{ $index }}][department]" value="{{ old('work_history.'.$index.'.department', $work['department'] ?? '') }}" maxlength="120"></label>
+                                <label class="form-field"><span class="form-label">Masa kerja</span><input class="form-control" name="work_history[{{ $index }}][period]" value="{{ old('work_history.'.$index.'.period', $work['period'] ?? '') }}" maxlength="80" placeholder="Contoh: 2020–2023"></label>
+                            </div>
+                            @error('work_history.'.$index.'.company')<span class="field-error">{{ $message }}</span>@enderror
+                            @error('work_history.'.$index.'.department')<span class="field-error">{{ $message }}</span>@enderror
+                            @error('work_history.'.$index.'.period')<span class="field-error">{{ $message }}</span>@enderror
+                        </div>
+                    @endfor
+                    <div class="form-field form-field-wide"><label class="form-label" for="skills">Keahlian</label><textarea class="form-control" id="skills" name="skills" rows="3" placeholder="Tulis keahlian, pisahkan dengan koma atau baris baru. Contoh: Excel, Administrasi, Komunikasi">{{ old('skills', implode("\n", $profile?->skills ?? [])) }}</textarea><span class="form-hint">Pisahkan dengan koma atau baris baru agar layanan pencocokan lebih akurat.</span>@error('skills')<span class="field-error">{{ $message }}</span>@enderror</div>
+                    <div class="form-field form-field-wide"><label class="form-label" for="experience">Ringkasan pengalaman kerja</label><textarea class="form-control" id="experience" name="experience" rows="4" maxlength="5000" placeholder="Jabatan, perusahaan, periode, dan pencapaian.">{{ old('experience', $profile?->experience) }}</textarea>@error('experience')<span class="field-error">{{ $message }}</span>@enderror</div>
+                </div>
+            </section>
+            <section class="profile-form-section candidate-profile-section">
+                <div class="form-section-intro"><span class="section-kicker">04 / KELUARGA</span><h2>Kontak keluarga darurat</h2><p>Informasi ini dienkripsi dan digunakan hanya jika diperlukan dalam kondisi darurat.</p></div>
+                <div class="form-fields">
+                    <div class="form-field form-field-wide"><label class="form-label" for="mother_name">Nama ibu kandung</label><input class="form-control" id="mother_name" name="mother_name" value="{{ old('mother_name', $profile?->mother_name) }}" maxlength="120">@error('mother_name')<span class="field-error">{{ $message }}</span>@enderror</div>
+                    <div class="form-field form-field-wide"><label class="form-label" for="emergency_contact_name">Nama keluarga yang dapat dihubungi</label><input class="form-control" id="emergency_contact_name" name="emergency_contact_name" value="{{ old('emergency_contact_name', $profile?->emergency_contact_name) }}" maxlength="120">@error('emergency_contact_name')<span class="field-error">{{ $message }}</span>@enderror</div>
+                    <div class="form-field"><label class="form-label" for="emergency_contact_phone">Telepon / HP darurat</label><input class="form-control" id="emergency_contact_phone" name="emergency_contact_phone" type="tel" value="{{ old('emergency_contact_phone', $profile?->emergency_contact_phone) }}" maxlength="32">@error('emergency_contact_phone')<span class="field-error">{{ $message }}</span>@enderror</div>
+                    <div class="form-field form-field-wide"><label class="form-label" for="emergency_contact_address">Alamat keluarga darurat</label><textarea class="form-control" id="emergency_contact_address" name="emergency_contact_address" rows="3" maxlength="1000">{{ old('emergency_contact_address', $profile?->emergency_contact_address) }}</textarea>@error('emergency_contact_address')<span class="field-error">{{ $message }}</span>@enderror</div>
+                </div>
+            </section>
+            <section class="profile-form-section candidate-profile-section">
+                <div class="form-section-intro"><span class="section-kicker">05 / DOKUMEN</span><h2>CV &amp; berkas pendukung</h2><p>CV, KTP, ijazah, dan berkas pendukung disimpan privat. PDF atau gambar, maksimal 5 MB per berkas.</p></div>
+                <div class="form-fields">
+                    <div class="form-field form-field-wide">
+                        @if ($profile?->cv_file_path)
+                            <div class="cv-saved"><span class="cv-file-icon">PDF</span><div><strong>CV tersimpan</strong><span>PDF pribadi · <a href="{{ route('profile.cv') }}">Lihat / unduh CV ↗</a></span></div></div>
+                        @endif
+                        <label class="form-label" for="cv">{{ $profile?->cv_file_path ? 'Ganti CV (opsional)' : 'Pilih CV PDF' }}</label>
+                        <input class="form-control file-input" id="cv" name="cv" type="file" accept="application/pdf,.pdf">
+                        <span class="form-hint">Format PDF, ukuran maksimal 5 MB. File tidak ditampilkan secara publik.</span>
+                        @error('cv')<span class="field-error">{{ $message }}</span>@enderror
+                    </div>
+                    @foreach ([
+                        'ktp_document' => ['column' => 'ktp_file_path', 'label' => 'KTP'],
+                        'diploma_document' => ['column' => 'diploma_file_path', 'label' => 'Ijazah'],
+                        'certificate_document' => ['column' => 'certificate_file_path', 'label' => 'Sertifikat pendukung'],
+                        'other_document' => ['column' => 'other_file_path', 'label' => 'Berkas lain'],
+                    ] as $input => $document)
+                        <div class="form-field form-field-wide candidate-document-field">
+                            <label class="form-label" for="{{ $input }}">{{ $profile?->{$document['column']} ? 'Ganti '.$document['label'].' (opsional)' : 'Unggah '.$document['label'] }}</label>
+                            @if ($profile?->{$document['column']})
+                                <span class="candidate-document-saved">Berkas sebelumnya tersimpan privat. Unggah file baru jika ingin menggantinya.</span>
+                            @endif
+                            <input class="form-control file-input" id="{{ $input }}" name="{{ $input }}" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp">
+                            @error($input)<span class="field-error">{{ $message }}</span>@enderror
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+            <div class="profile-form-actions candidate-profile-actions"><a class="text-link" href="{{ route('dashboard') }}">Kembali ke dashboard</a><button class="button button-primary" type="submit">Simpan profil <span aria-hidden="true">↗</span></button></div>
+        </form>
+    </div>
+@endsection

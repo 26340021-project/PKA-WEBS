@@ -1,0 +1,623 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Mail\ApplicationStatusUpdated;
+use App\Mail\ApplicationSubmitted;
+use App\Models\Application;
+use App\Models\CandidateProfile;
+use App\Models\CareerListing;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class CareerPortalTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_homepage_lists_published_positions_and_marks_demo_content(): void
+    {
+        CareerListing::create($this->listingData());
+
+        $response = $this->get('/');
+
+        $response->assertOk()
+            ->assertSee('Staff Administrasi')
+            ->assertSee('job-company-logo', false)
+            ->assertSee('UMK SEMARANG')
+            ->assertSee('Peta lokasi PT Putra Kusuma Agung di Gisikdrono, Semarang')
+            ->assertSee('https://maps.app.goo.gl/PGaubjDnJkHfxUYK9')
+            ->assertDontSee('Siapkan ceritamu.')
+            ->assertSee('Konten demonstrasi.')
+            ->assertSee('Asisten Virtual')
+            ->assertSee('data-faq-widget', false);
+    }
+
+    public function test_job_posters_appear_on_public_cards_and_details(): void
+    {
+        $listing = CareerListing::create($this->listingData([
+            'image_path' => 'images/jobs/farmasi-positions.jpeg',
+        ]));
+
+        $this->get('/')
+            ->assertOk()
+            ->assertDontSee('images/jobs/farmasi-positions.jpeg');
+
+        $this->get(route('jobs.show', $listing))
+            ->assertOk()
+            ->assertSee('Poster informasi lowongan')
+            ->assertSee('UMK Kota Semarang yang berlaku pada tahun berjalan')
+            ->assertSee('images/jobs/farmasi-positions.jpeg');
+    }
+
+    public function test_candidate_can_register_and_save_a_private_cv(): void
+    {
+        Storage::fake('local');
+        $this->fakeTurnstileSuccess();
+
+        $response = $this->post('/register', [
+            'name' => 'Dina Pratama',
+            'email' => 'dina@example.com',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+            'role' => 'hrd',
+            'cf-turnstile-response' => 'valid-turnstile-token',
+        ]);
+
+        $response->assertRedirect(route('profile.edit'));
+        $this->assertAuthenticated();
+        $this->assertSame('candidate', auth()->user()->role);
+        $this->assertDatabaseHas('users', [
+            'email' => 'dina@example.com',
+            'name' => 'DINA PRATAMA',
+        ]);
+
+        $this->put('/profile', [
+            'phone' => '+628123456789',
+            'location' => 'Semarang',
+            'headline' => 'Staf administrasi',
+            'summary' => 'Berpengalaman mengelola dokumen dan laporan.',
+            'skills' => "Excel\nAdministrasi",
+            'experience' => 'Dua tahun pengalaman administrasi.',
+            'education' => 'SMK Administrasi',
+            'cv' => UploadedFile::fake()->createWithContent('cv.pdf', '%PDF-1.4 test document'),
+            'photo' => UploadedFile::fake()->createWithContent('candidate-photo.jpg', file_get_contents(public_path('images/pka-logo.jpeg'))),
+        ])->assertRedirect(route('profile.edit'));
+
+        $profile = CandidateProfile::firstOrFail();
+        $this->assertSame(['Excel', 'Administrasi'], $profile->skills);
+        Storage::disk('local')->assertExists($profile->cv_file_path);
+        Storage::disk('local')->assertExists($profile->photo_path);
+        $this->get(route('profile.cv'))->assertOk();
+        $this->get(route('profile.photo'))->assertOk();
+    }
+
+    public function test_candidate_biodata_and_supporting_documents_are_private_and_available_to_hrd(): void
+    {
+        Storage::fake('local');
+        $candidate = User::factory()->create();
+
+        $this->actingAs($candidate)->put(route('profile.update'), [
+            'birth_place' => 'Semarang',
+            'birth_date' => '1995-08-03',
+            'nik' => '1234567890123456',
+            'address' => 'Jl. Contoh No. 10, Semarang',
+            'gender' => 'female',
+            'last_education' => 'SMA',
+            'major' => 'IPA',
+            'graduation_year' => '2013',
+            'work_history' => [
+                ['company' => 'PT Contoh', 'department' => 'Administrasi', 'period' => '2014-2018'],
+                ['company' => '', 'department' => '', 'period' => ''],
+                ['company' => '', 'department' => '', 'period' => ''],
+            ],
+            'mother_name' => 'Siti Aminah',
+            'emergency_contact_name' => 'Budi Pratama',
+            'emergency_contact_phone' => '+628123456789',
+            'emergency_contact_address' => 'Jl. Keluarga No. 5',
+            'ktp_document' => UploadedFile::fake()->createWithContent('ktp.pdf', '%PDF-1.4 KTP'),
+            'diploma_document' => UploadedFile::fake()->createWithContent('ijazah.pdf', '%PDF-1.4 ijazah'),
+            'certificate_document' => UploadedFile::fake()->createWithContent('sertifikat.pdf', '%PDF-1.4 sertifikat'),
+            'other_document' => UploadedFile::fake()->createWithContent('dokumen.pdf', '%PDF-1.4 dokumen'),
+        ])->assertRedirect(route('profile.edit'));
+
+        $profile = $candidate->fresh()->candidateProfile;
+        $this->assertSame('1234567890123456', $profile->nik);
+        $this->assertSame('Semarang', $profile->birth_place);
+        $this->assertSame([['company' => 'PT Contoh', 'department' => 'Administrasi', 'period' => '2014-2018']], $profile->work_history);
+        $this->assertNotSame('1234567890123456', DB::table('candidate_profiles')->where('user_id', $candidate->id)->value('nik'));
+
+        foreach ([$profile->ktp_file_path, $profile->diploma_file_path, $profile->certificate_file_path, $profile->other_file_path] as $path) {
+            Storage::disk('local')->assertExists($path);
+        }
+
+        $this->from(route('profile.edit'))->put(route('profile.update'), [
+            'nik' => '123',
+            'ktp_document' => UploadedFile::fake()->create('malware.exe', 10, 'application/octet-stream'),
+        ])->assertSessionHasErrors(['nik', 'ktp_document']);
+        $this->assertCount(4, Storage::disk('local')->allFiles('candidate-documents'));
+
+        $hrd = User::factory()->create();
+        $hrd->forceFill(['role' => 'hrd'])->save();
+        $this->actingAs($hrd)->get(route('hrd.accounts.show', $candidate))
+            ->assertOk()
+            ->assertSee('BIODATA KARYAWAN')
+            ->assertSee('1234567890123456')
+            ->assertSee('Siti Aminah')
+            ->assertSee('Unduh KTP')
+            ->assertSee('Unduh Ijazah')
+            ->assertSee('Unduh Sertifikat');
+
+        $documentResponse = $this->get(route('hrd.accounts.documents', ['candidate' => $candidate, 'document' => 'ktp']))
+            ->assertOk();
+        $this->assertStringContainsString('private', $documentResponse->headers->get('Cache-Control'));
+        $this->assertStringContainsString('no-store', $documentResponse->headers->get('Cache-Control'));
+
+        $this->actingAs($candidate->fresh())
+            ->get(route('hrd.accounts.documents', ['candidate' => $candidate, 'document' => 'ktp']))
+            ->assertForbidden();
+    }
+
+    public function test_candidate_profile_edit_fields_are_available_on_one_page(): void
+    {
+        $response = $this->actingAs(User::factory()->create())
+            ->get(route('profile.edit'))
+            ->assertOk()
+            ->assertSee('Simpan profil');
+
+        $content = $response->getContent();
+        $this->assertSame(1, substr_count($content, 'class="profile-form candidate-profile-form"'));
+
+        foreach ([
+            'phone',
+            'location',
+            'birth_place',
+            'birth_date',
+            'nik',
+            'address',
+            'gender',
+            'last_education',
+            'major',
+            'graduation_year',
+            'mother_name',
+            'emergency_contact_name',
+            'emergency_contact_phone',
+            'emergency_contact_address',
+            'photo',
+            'headline',
+            'summary',
+            'skills',
+            'experience',
+            'education',
+            'cv',
+            'ktp_document',
+            'diploma_document',
+            'certificate_document',
+            'other_document',
+        ] as $field) {
+            $response->assertSee('name="'.$field.'"', false);
+        }
+        $response->assertSee('name="work_history[0][company]"', false);
+    }
+
+    public function test_every_authentication_password_field_has_an_accessible_visibility_toggle(): void
+    {
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('data-password-toggle')
+            ->assertSee('aria-controls="password"', false)
+            ->assertSee('aria-label="Tampilkan kata sandi"', false);
+
+        $register = $this->get(route('register'))
+            ->assertOk()
+            ->assertSee('aria-controls="password_confirmation"', false)
+            ->assertSee('minlength="12"', false);
+
+        $this->assertSame(2, substr_count($register->getContent(), 'data-password-toggle aria-controls='));
+    }
+
+    public function test_candidate_must_have_a_cv_before_applying_and_cannot_apply_twice(): void
+    {
+        Storage::fake('local');
+        Mail::fake();
+        $user = User::factory()->create();
+        $listing = CareerListing::create($this->listingData());
+
+        $this->actingAs($user)->post(route('jobs.apply', $listing), [
+            'cover_letter' => 'Saya tertarik dengan posisi ini dan ingin bergabung.',
+        ])->assertRedirect(route('profile.edit'));
+
+        Storage::disk('local')->put('candidate-cvs/cv.pdf', '%PDF-1.4 test');
+        $user->candidateProfile()->create([
+            'skills' => ['Excel'],
+            'cv_file_path' => 'candidate-cvs/cv.pdf',
+        ]);
+        $this->actingAs($user->fresh());
+
+        $payload = ['cover_letter' => 'Saya tertarik dengan posisi ini dan ingin bergabung.'];
+        $this->post(route('jobs.apply', $listing), $payload)->assertRedirect(route('dashboard'));
+        $this->assertDatabaseCount('applications', 1);
+        Mail::assertSent(
+            ApplicationSubmitted::class,
+            fn (ApplicationSubmitted $mail): bool => $mail->hasTo('putrakusumaagung@gmail.com'),
+        );
+        $originalCv = CandidateProfile::firstOrFail()->cv_file_path;
+
+        $this->put(route('profile.update'), [
+            'skills' => 'Excel',
+            'cv' => UploadedFile::fake()->createWithContent('replacement.pdf', '%PDF-1.4 replacement'),
+        ])->assertRedirect(route('profile.edit'));
+
+        Storage::disk('local')->assertExists($originalCv);
+        $this->assertNotSame($originalCv, CandidateProfile::firstOrFail()->cv_file_path);
+
+        $this->from(route('jobs.show', $listing))
+            ->post(route('jobs.apply', $listing), $payload)
+            ->assertRedirect(route('jobs.show', $listing))
+            ->assertSessionHasErrors('application');
+
+        $this->assertSame(1, Application::count());
+    }
+
+    public function test_hrd_can_manage_listings_update_application_status_and_chat_with_candidates(): void
+    {
+        Mail::fake();
+        Storage::fake('local');
+        Storage::disk('local')->put('candidate-cvs/cv.pdf', '%PDF-1.4 test');
+
+        $candidate = User::factory()->create();
+        $candidate->candidateProfile()->create([
+            'phone' => '+628123456789',
+            'cv_file_path' => 'candidate-cvs/cv.pdf',
+        ]);
+        $listing = CareerListing::create($this->listingData());
+        $application = Application::create([
+            'user_id' => $candidate->id,
+            'career_listing_id' => $listing->id,
+            'status' => 'submitted',
+            'cover_letter' => 'Saya tertarik dengan posisi ini dan ingin bergabung.',
+            'resume_path' => 'candidate-cvs/cv.pdf',
+        ]);
+        $hrd = User::factory()->create();
+        $hrd->forceFill(['role' => 'hrd'])->save();
+
+        $this->actingAs($hrd)
+            ->get(route('hrd.dashboard'))
+            ->assertOk()
+            ->assertSee('Dashboard HRD')
+            ->assertSee('images/pka-logo.jpeg')
+            ->assertSee('Aktivitas lamaran')
+            ->assertSee('Status kandidat')
+            ->assertSee('Lowongan terbaru');
+        $this->get(route('hrd.applications.index'))
+            ->assertOk()
+            ->assertSee($candidate->email)
+            ->assertSee('Status kandidat');
+        $this->get(route('hrd.listings.index'))
+            ->assertOk()
+            ->assertSee('Tambah lowongan baru');
+
+        $this->actingAs($hrd)->put(route('hrd.applications.update', $application), [
+            'status' => 'in_process',
+        ])->assertRedirect(route('hrd.applications.index'));
+        $this->assertDatabaseHas('applications', ['id' => $application->id, 'status' => 'in_process']);
+        Mail::assertSent(
+            ApplicationStatusUpdated::class,
+            fn (ApplicationStatusUpdated $mail): bool => $mail->hasTo($candidate->email),
+        );
+
+        $this->post(route('hrd.chat.messages.store', $application), [
+            'body' => 'Kami ingin menjadwalkan wawancara.',
+        ])->assertRedirect(route('hrd.chat.index', $application));
+        $this->assertDatabaseHas('application_messages', [
+            'application_id' => $application->id,
+            'sender_id' => $hrd->id,
+            'body' => 'Kami ingin menjadwalkan wawancara.',
+        ]);
+        $this->get(route('hrd.chat.index', $application))
+            ->assertOk()
+            ->assertSee('Kami ingin menjadwalkan wawancara.');
+
+        $this->post(route('hrd.listings.store'), [
+            'title' => 'Analis Data',
+            'department' => 'Teknologi',
+            'location' => 'Semarang',
+            'employment_type' => 'Full-time',
+            'workplace_mode' => 'Hybrid',
+            'description' => 'Menganalisis data operasional dan menyusun laporan berkala.',
+            'requirements_text' => "Analitis\nTeliti",
+            'responsibilities_text' => 'Menyusun laporan',
+            'matching_skills_text' => 'Excel',
+            'image_path' => 'images/jobs/farmasi-positions.jpeg',
+            'status' => 'draft',
+        ])->assertRedirect(route('hrd.listings.index'));
+        $this->assertDatabaseHas('career_listings', [
+            'slug' => 'analis-data',
+            'status' => 'draft',
+            'image_path' => 'images/jobs/farmasi-positions.jpeg',
+        ]);
+
+        $this->get(route('hrd.applications.cv', $application))->assertOk();
+    }
+
+    public function test_hrd_can_manage_candidate_profiles_and_deactivate_accounts_without_losing_history(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('candidate-cvs/private-cv.pdf', '%PDF-1.4 candidate');
+        Storage::disk('local')->put('candidate-photos/old-photo.jpg', 'private photo');
+
+        $candidate = User::factory()->create();
+        $candidate->candidateProfile()->create([
+            'phone' => '+628123456789',
+            'location' => 'Semarang',
+            'headline' => 'Staf administrasi',
+            'skills' => ['Excel', 'Administrasi'],
+            'cv_file_path' => 'candidate-cvs/private-cv.pdf',
+            'photo_path' => 'candidate-photos/old-photo.jpg',
+        ]);
+        $listing = CareerListing::create($this->listingData());
+        $application = Application::create([
+            'user_id' => $candidate->id,
+            'career_listing_id' => $listing->id,
+            'status' => 'submitted',
+            'cover_letter' => 'Saya tertarik dengan posisi ini.',
+            'resume_path' => 'candidate-cvs/private-cv.pdf',
+        ]);
+        $hrd = User::factory()->create();
+        $hrd->forceFill(['role' => 'hrd'])->save();
+
+        $this->actingAs($hrd)
+            ->get(route('hrd.accounts.index'))
+            ->assertOk()
+            ->assertSee($candidate->name)
+            ->assertSee('Daftar kandidat');
+
+        $this->get(route('hrd.accounts.show', $candidate))
+            ->assertOk()
+            ->assertSee($candidate->email)
+            ->assertSee('RIWAYAT SELEKSI')
+            ->assertSee('Unduh CV terbaru')
+            ->assertSee('Persyaratan posisi');
+        $this->get(route('hrd.accounts.photo', $candidate))->assertOk();
+        $this->get(route('hrd.accounts.cv', $candidate))->assertOk();
+        $this->get(route('hrd.applications.cv', $application))->assertOk();
+
+        $this->put(route('hrd.accounts.update', $candidate), [
+            'name' => 'Dina Kandidat',
+            'email' => 'dina.candidate@example.com',
+            'phone' => '+628111222333',
+            'location' => 'Salatiga',
+            'headline' => 'Administrator berpengalaman',
+            'skills' => "Excel\nAdministrasi",
+            'password' => '',
+            'password_confirmation' => '',
+            'photo' => UploadedFile::fake()->createWithContent('new-photo.jpg', file_get_contents(public_path('images/pka-logo.jpeg'))),
+        ])->assertRedirect(route('hrd.accounts.show', $candidate));
+
+        $candidate->refresh()->load('candidateProfile');
+        $this->assertSame('Dina Kandidat', $candidate->name);
+        $this->assertSame('Salatiga', $candidate->candidateProfile->location);
+        $this->assertNotSame('candidate-photos/old-photo.jpg', $candidate->candidateProfile->photo_path);
+        Storage::disk('local')->assertExists($candidate->candidateProfile->photo_path);
+        Storage::disk('local')->assertMissing('candidate-photos/old-photo.jpg');
+
+        $this->put(route('hrd.accounts.status', $candidate), ['is_active' => '0'])
+            ->assertRedirect(route('hrd.accounts.show', $candidate));
+        $this->assertDatabaseHas('users', ['id' => $candidate->id, 'is_active' => false]);
+        $this->assertDatabaseHas('applications', ['id' => $application->id]);
+        Storage::disk('local')->assertExists('candidate-cvs/private-cv.pdf');
+
+        $this->actingAs($candidate->fresh())
+            ->get(route('dashboard'))
+            ->assertRedirect(route('login'));
+        $this->assertGuest();
+
+        $this->actingAs($hrd)->put(route('hrd.accounts.status', $candidate), ['is_active' => '1'])
+            ->assertRedirect(route('hrd.accounts.show', $candidate));
+        $this->assertDatabaseHas('users', ['id' => $candidate->id, 'is_active' => true]);
+
+        $this->post(route('hrd.accounts.store'), [
+            'name' => 'Rani Kandidat',
+            'email' => 'rani.candidate@example.com',
+            'phone' => '+628999888777',
+            'location' => 'Semarang',
+            'password' => 'Candidate!Password123',
+            'password_confirmation' => 'Candidate!Password123',
+        ])->assertRedirect();
+        $newCandidate = User::where('email', 'rani.candidate@example.com')->firstOrFail();
+        $this->assertSame('candidate', $newCandidate->role);
+        $this->assertTrue($newCandidate->is_active);
+        $this->assertSame('+628999888777', $newCandidate->candidateProfile->phone);
+    }
+
+    public function test_candidate_cannot_open_hrd_panel_or_message_another_candidates_application(): void
+    {
+        $candidate = User::factory()->create();
+        $otherCandidate = User::factory()->create();
+        $listing = CareerListing::create($this->listingData());
+        $ownApplication = Application::create([
+            'user_id' => $candidate->id,
+            'career_listing_id' => $listing->id,
+            'status' => 'submitted',
+            'cover_letter' => 'Saya tertarik dengan posisi ini dan ingin bergabung.',
+            'resume_path' => 'private/own-cv.pdf',
+        ]);
+        $application = Application::create([
+            'user_id' => $otherCandidate->id,
+            'career_listing_id' => $listing->id,
+            'status' => 'submitted',
+            'cover_letter' => 'Saya tertarik dengan posisi ini dan ingin bergabung.',
+            'resume_path' => 'private/cv.pdf',
+        ]);
+
+        $this->actingAs($candidate)
+            ->get(route('hrd.dashboard'))
+            ->assertForbidden();
+
+        $this->post(route('applications.messages.store', $ownApplication), [
+            'body' => 'Saya ingin menanyakan perkembangan lamaran.',
+        ])->assertRedirect(route('dashboard'));
+
+        $this->post(route('applications.messages.store', $application), [
+            'body' => 'Saya mencoba mengirim pesan ke lamaran orang lain.',
+        ])->assertNotFound();
+
+        $this->assertDatabaseCount('application_messages', 1);
+    }
+
+    public function test_login_throttles_repeated_failed_attempts(): void
+    {
+        $this->fakeTurnstileSuccess();
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->post(route('login.store'), [
+                'email' => 'candidate@example.com',
+                'password' => 'incorrect',
+                'cf-turnstile-response' => 'valid-turnstile-token',
+            ])->assertSessionHasErrors('email');
+        }
+
+        $this->post(route('login.store'), [
+            'email' => 'candidate@example.com',
+            'password' => 'incorrect',
+            'cf-turnstile-response' => 'valid-turnstile-token',
+        ])->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+        $this->assertStringContainsString(
+            'Terlalu banyak percobaan',
+            session('errors')->first('email'),
+        );
+    }
+
+    public function test_hrd_login_redirects_to_the_protected_panel_after_rotating_session(): void
+    {
+        $this->fakeTurnstileSuccess();
+        $hrd = User::factory()->create([
+            'email' => 'hrd@example.com',
+            'password' => 'password',
+        ]);
+        $hrd->forceFill(['role' => 'hrd'])->save();
+        $this->get(route('login'));
+        $sessionId = $this->app['session']->getId();
+
+        $this->post(route('login.store'), [
+            'email' => $hrd->email,
+            'password' => 'password',
+            'cf-turnstile-response' => 'valid-turnstile-token',
+        ])->assertRedirect(route('hrd.dashboard'));
+
+        $this->assertAuthenticatedAs($hrd);
+        $this->assertNotSame($sessionId, $this->app['session']->getId());
+    }
+
+    public function test_registration_and_login_require_a_valid_turnstile_token(): void
+    {
+        config([
+            'services.turnstile.site_key' => 'test-site-key',
+            'services.turnstile.secret_key' => 'test-secret-key',
+        ]);
+        Http::fake([
+            'https://challenges.cloudflare.com/turnstile/v0/siteverify' => Http::response([
+                'success' => false,
+                'hostname' => 'localhost',
+            ]),
+        ]);
+
+        $this->post(route('register.store'), [
+            'name' => 'Dina Pratama',
+            'email' => 'dina@example.com',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+            'cf-turnstile-response' => 'invalid-token',
+        ])->assertSessionHasErrors('cf-turnstile-response');
+
+        $this->assertDatabaseMissing('users', ['email' => 'dina@example.com']);
+
+        $this->post(route('login.store'), [
+            'email' => 'candidate@example.com',
+            'password' => 'Password123!',
+            'cf-turnstile-response' => 'invalid-token',
+        ])->assertSessionHasErrors('cf-turnstile-response');
+
+        $this->assertGuest();
+    }
+
+    public function test_skill_match_is_saved_and_recommendations_appear_on_the_candidate_dashboard(): void
+    {
+        $user = User::factory()->create();
+        $listing = CareerListing::create($this->listingData());
+        $user->candidateProfile()->create([
+            'skills' => ['  microsoft   excel  ', 'Komunikasi'],
+        ]);
+
+        $this->actingAs($user)
+            ->postJson(route('jobs.match', $listing))
+            ->assertOk()
+            ->assertJsonPath('match_percent', 33)
+            ->assertJsonPath('matched_skills.0', 'Microsoft Excel')
+            ->assertJsonPath('saved', true);
+
+        $recommendation = $user->jobRecommendations()->firstOrFail();
+        $this->assertSame(33, $recommendation->match_score);
+        $this->assertSame(['Microsoft Excel'], $recommendation->matched_skills);
+        $this->assertSame(['Administrasi', 'Pengelolaan dokumen'], $recommendation->missing_skills);
+
+        $user->candidateProfile()->update(['skills' => ['Microsoft Excel', 'Administrasi']]);
+        $this->actingAs($user->fresh());
+        $this->postJson(route('jobs.match', $listing))
+            ->assertOk()
+            ->assertJsonPath('match_percent', 67);
+        $this->assertDatabaseCount('job_recommendations', 1);
+        $this->assertDatabaseHas('job_recommendations', [
+            'user_id' => $user->id,
+            'career_listing_id' => $listing->id,
+            'match_score' => 67,
+        ]);
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Posisi yang cocok untukmu')
+            ->assertSee('67% cocok');
+    }
+
+    private function listingData(array $overrides = []): array
+    {
+        return [
+            'slug' => 'staff-administrasi',
+            'title' => 'Staff Administrasi',
+            'department' => 'Administrasi',
+            'location' => 'Semarang, Jawa Tengah',
+            'employment_type' => 'Full-time',
+            'workplace_mode' => 'On-site',
+            'description' => 'Contoh deskripsi posisi untuk kebutuhan pengujian.',
+            'requirements' => ['Pendidikan minimal SMA/SMK atau sederajat', 'Mampu menggunakan Microsoft Excel dan aplikasi perkantoran', 'Teliti, terorganisir, dan komunikatif'],
+            'responsibilities' => ['Mengelola dokumen dan data administrasi'],
+            'matching_skills' => ['Administrasi', 'Microsoft Excel', 'Pengelolaan dokumen'],
+            'deadline' => now()->addDays(30)->toDateString(),
+            'status' => 'published',
+            'is_featured' => false,
+            'is_sample' => true,
+            ...$overrides,
+        ];
+    }
+
+    private function fakeTurnstileSuccess(): void
+    {
+        config([
+            'services.turnstile.site_key' => 'test-site-key',
+            'services.turnstile.secret_key' => 'test-secret-key',
+        ]);
+        Http::fake([
+            'https://challenges.cloudflare.com/turnstile/v0/siteverify' => Http::response([
+                'success' => true,
+                'hostname' => 'localhost',
+            ]),
+        ]);
+    }
+}

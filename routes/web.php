@@ -1,0 +1,69 @@
+<?php
+
+use App\Http\Controllers\ApplicationMessageController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CandidateProfileController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\HrdCandidateController;
+use App\Http\Controllers\HrdChatController;
+use App\Http\Controllers\HrdController;
+use App\Http\Controllers\JobApplicationController;
+use App\Http\Controllers\JobController;
+use App\Http\Controllers\JobMatchController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', HomeController::class)->name('home');
+Route::get('/jobs/{careerListing:slug}', [JobController::class, 'show'])->name('jobs.show');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+    Route::post('/register', [AuthController::class, 'register'])->name('register.store');
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->name('login.store');
+});
+
+Route::middleware(['auth', 'active.account'])->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/profile', [CandidateProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile', [CandidateProfileController::class, 'update'])->name('profile.update');
+    Route::get('/profile/photo', [CandidateProfileController::class, 'photo'])->name('profile.photo');
+    Route::get('/profile/cv', [CandidateProfileController::class, 'downloadCv'])->name('profile.cv');
+    Route::post('/jobs/{careerListing:slug}/apply', [JobApplicationController::class, 'store'])->name('jobs.apply');
+    Route::post('/jobs/{careerListing:slug}/match', JobMatchController::class)->name('jobs.match');
+    Route::post('/lamaran/{application}/pesan', [ApplicationMessageController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('applications.messages.store');
+});
+
+Route::middleware(['auth', 'active.account', 'can:manage-hrd'])->prefix('hrd')->name('hrd.')->group(function () {
+    Route::get('/', [HrdController::class, 'index'])->name('dashboard');
+    Route::get('/lowongan', [HrdController::class, 'listings'])->name('listings.index');
+    Route::post('/lowongan', [HrdController::class, 'storeListing'])->name('listings.store');
+    Route::put('/lowongan/{careerListing}', [HrdController::class, 'updateListing'])->name('listings.update');
+    Route::delete('/lowongan/{careerListing}', [HrdController::class, 'destroyListing'])->name('listings.destroy');
+    Route::get('/lamaran', [HrdController::class, 'applications'])->name('applications.index');
+    Route::put('/lamaran/{application}', [HrdController::class, 'updateApplication'])->name('applications.update');
+    Route::post('/lamaran/{application}/pesan', [HrdController::class, 'sendMessage'])
+        ->middleware('throttle:10,1')
+        ->name('applications.messages.store');
+    Route::delete('/lamaran/{application}', [HrdController::class, 'destroyApplication'])->name('applications.destroy');
+    Route::get('/lamaran/{application}/cv', [HrdController::class, 'downloadResume'])->name('applications.cv');
+
+    Route::get('/chat/{application?}', [HrdChatController::class, 'index'])->name('chat.index');
+    Route::post('/chat/{application}/pesan', [HrdChatController::class, 'sendMessage'])
+        ->middleware('throttle:10,1')
+        ->name('chat.messages.store');
+
+    Route::get('/kandidat', [HrdCandidateController::class, 'index'])->name('accounts.index');
+    Route::post('/kandidat', [HrdCandidateController::class, 'store'])->name('accounts.store');
+    Route::get('/kandidat/{candidate}', [HrdCandidateController::class, 'show'])->name('accounts.show');
+    Route::put('/kandidat/{candidate}', [HrdCandidateController::class, 'update'])->name('accounts.update');
+    Route::put('/kandidat/{candidate}/status', [HrdCandidateController::class, 'updateStatus'])->name('accounts.status');
+    Route::get('/kandidat/{candidate}/foto', [HrdCandidateController::class, 'photo'])->name('accounts.photo');
+    Route::get('/kandidat/{candidate}/cv', [HrdCandidateController::class, 'cv'])->name('accounts.cv');
+    Route::get('/kandidat/{candidate}/dokumen/{document}', [HrdCandidateController::class, 'document'])
+        ->whereIn('document', ['ktp', 'diploma', 'certificate', 'other'])
+        ->name('accounts.documents');
+});
