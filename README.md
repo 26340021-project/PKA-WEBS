@@ -55,6 +55,8 @@ Jangan gunakan CV atau data kandidat sungguhan pada lingkungan demonstrasi. Konf
 
 Saat memperbarui aplikasi di Railway, pastikan `APP_KEY` yang sudah digunakan tetap sama dan jalankan `php artisan migrate --force` setelah deployment. Migrasi enkripsi biodata kandidat lama akan mengenkripsi kolom sensitif yang masih tersimpan sebagai teks biasa; buat backup database terlebih dahulu dan jangan mengganti `APP_KEY` setelahnya.
 
+Jika migrasi melaporkan data terenkripsi tidak dapat dibuka (`The MAC is invalid`), hentikan percobaan migrasi berulang. Pulihkan `APP_KEY` lama dari riwayat/backup Railway atau tambahkan key lama ke `APP_PREVIOUS_KEYS` (pisahkan beberapa key dengan koma), tanpa membagikan key atau mengganti `APP_KEY` saat ini. Redeploy agar konfigurasi terbaru dimuat, lalu jalankan `php artisan config:clear` dan `php artisan migrate --force`. Data yang sudah terenkripsi tidak dapat dipulihkan tanpa key yang cocok; jangan menghapus atau mengenkripsi ulang nilainya sebagai teks biasa.
+
 Untuk mengaktifkan CAPTCHA, buat widget **Cloudflare Turnstile** untuk hostname aplikasi, lalu isi `TURNSTILE_SITE_KEY` dan `TURNSTILE_SECRET_KEY` pada `.env`. Setelah mengubah konfigurasi, jalankan `php artisan config:clear`. Kedua nilai wajib tersedia; tanpa secret key, login dan registrasi ditolak.
 
 Pemulihan kata sandi tersedia melalui tautan **Lupa kata sandi** pada halaman login. Verifikasi email dikirim saat registrasi dan dapat dikirim ulang dari halaman `/email/verify`. Kedua fitur memerlukan konfigurasi email nyata agar tautan diterima pengguna.

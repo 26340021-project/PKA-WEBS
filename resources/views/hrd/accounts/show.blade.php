@@ -6,6 +6,11 @@
     @php($profile = $candidate->candidateProfile)
     @php($genderLabels = ['male' => 'Laki-laki', 'female' => 'Perempuan', 'undisclosed' => 'Tidak ingin menyebutkan'])
     <div class="hrd-dashboard">
+        @if ($unreadableSensitiveFields)
+            <div class="form-alert" role="alert">
+                Sebagian biodata terenkripsi tidak dapat dibuka dengan konfigurasi saat ini. Tidak ada data yang diubah. Periksa APP_KEY dan APP_PREVIOUS_KEYS Railway untuk memulihkan akses.
+            </div>
+        @endif
         <section class="hrd-dashboard-intro">
             <div>
                 <span class="hrd-intro-kicker">PROFIL DAN RIWAYAT LAMARAN</span>
@@ -53,11 +58,11 @@
             </div>
             <dl class="hrd-profile-details">
                 <div><dt>Nama karyawan</dt><dd>{{ $candidate->name }}</dd></div>
-                <div><dt>Tempat, tanggal lahir</dt><dd>{{ $profile?->birth_place ?: 'Belum diisi.' }}@if ($profile?->birth_date), {{ $profile->birth_date }}@endif</dd></div>
-                <div><dt>No. NIK / KTP</dt><dd>{{ $profile?->nik ?: 'Belum diisi.' }}</dd></div>
-                <div><dt>Alamat lengkap</dt><dd>{{ $profile?->address ?: 'Belum diisi.' }}</dd></div>
+                <div><dt>Tempat, tanggal lahir</dt><dd>{{ in_array('birth_place', $unreadableSensitiveFields, true) ? 'Tidak dapat dibuka.' : ($profile?->birth_place ?: 'Belum diisi.') }}@if (in_array('birth_date', $unreadableSensitiveFields, true)), tidak dapat dibuka.@elseif ($profile?->birth_date), {{ $profile->birth_date }}@endif</dd></div>
+                <div><dt>No. NIK / KTP</dt><dd>{{ in_array('nik', $unreadableSensitiveFields, true) ? 'Tidak dapat dibuka.' : ($profile?->nik ?: 'Belum diisi.') }}</dd></div>
+                <div><dt>Alamat lengkap</dt><dd>{{ in_array('address', $unreadableSensitiveFields, true) ? 'Tidak dapat dibuka.' : ($profile?->address ?: 'Belum diisi.') }}</dd></div>
                 <div><dt>No. telepon</dt><dd>{{ $profile?->phone ?: 'Belum diisi.' }}</dd></div>
-                <div><dt>Jenis kelamin</dt><dd>{{ $genderLabels[$profile?->gender] ?? 'Belum diisi.' }}</dd></div>
+                <div><dt>Jenis kelamin</dt><dd>{{ in_array('gender', $unreadableSensitiveFields, true) ? 'Tidak dapat dibuka.' : ($genderLabels[$profile?->gender] ?? 'Belum diisi.') }}</dd></div>
                 <div><dt>Email</dt><dd>{{ $candidate->email }}</dd></div>
                 <div><dt>Pendidikan formal</dt><dd>{{ implode(' · ', array_filter([$profile?->last_education, $profile?->major, $profile?->graduation_year])) ?: 'Belum diisi.' }}</dd></div>
                 <div>
@@ -72,9 +77,9 @@
                         @endif
                     </dd>
                 </div>
-                <div><dt>Nama ibu kandung</dt><dd>{{ $profile?->mother_name ?: 'Belum diisi.' }}</dd></div>
-                <div><dt>Kontak keluarga darurat</dt><dd>{{ $profile?->emergency_contact_name ?: 'Belum diisi.' }}@if ($profile?->emergency_contact_phone)<br>{{ $profile->emergency_contact_phone }}@endif</dd></div>
-                <div><dt>Alamat kontak darurat</dt><dd>{{ $profile?->emergency_contact_address ?: 'Belum diisi.' }}</dd></div>
+                <div><dt>Nama ibu kandung</dt><dd>{{ in_array('mother_name', $unreadableSensitiveFields, true) ? 'Tidak dapat dibuka.' : ($profile?->mother_name ?: 'Belum diisi.') }}</dd></div>
+                <div><dt>Kontak keluarga darurat</dt><dd>{{ in_array('emergency_contact_name', $unreadableSensitiveFields, true) ? 'Tidak dapat dibuka.' : ($profile?->emergency_contact_name ?: 'Belum diisi.') }}@if (in_array('emergency_contact_phone', $unreadableSensitiveFields, true))<br>Tidak dapat dibuka.@elseif ($profile?->emergency_contact_phone)<br>{{ $profile->emergency_contact_phone }}@endif</dd></div>
+                <div><dt>Alamat kontak darurat</dt><dd>{{ in_array('emergency_contact_address', $unreadableSensitiveFields, true) ? 'Tidak dapat dibuka.' : ($profile?->emergency_contact_address ?: 'Belum diisi.') }}</dd></div>
             </dl>
         </section>
 

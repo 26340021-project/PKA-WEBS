@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -70,7 +71,28 @@ class HrdCandidateController extends Controller
         $this->ensureCandidate($candidate);
         $candidate->load(['candidateProfile', 'applications.careerListing']);
 
-        return view('hrd.accounts.show', compact('candidate'));
+        $unreadableSensitiveFields = [];
+        $profile = $candidate->candidateProfile;
+        foreach ([
+            'birth_place',
+            'birth_date',
+            'nik',
+            'address',
+            'gender',
+            'mother_name',
+            'emergency_contact_name',
+            'emergency_contact_phone',
+            'emergency_contact_address',
+        ] as $field) {
+            try {
+                $profile?->getAttribute($field);
+            } catch (DecryptException) {
+                $profile->setAttribute($field, null);
+                $unreadableSensitiveFields[] = $field;
+            }
+        }
+
+        return view('hrd.accounts.show', compact('candidate', 'unreadableSensitiveFields'));
     }
 
     public function update(Request $request, User $candidate): RedirectResponse
