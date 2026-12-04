@@ -7,6 +7,7 @@ use App\Models\Application;
 use App\Models\CareerListing;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -132,12 +133,22 @@ class HrdController extends Controller
 
     public function downloadResume(Application $application)
     {
-        abort_unless(Storage::disk('local')->exists($application->resume_path), 404);
+        abort_unless($application->user->candidateProfile?->privacy_consent_at, 403);
+        abort_unless(Storage::disk(config('filesystems.private'))->exists($application->resume_path), 404);
+        Log::info('HRD accessed candidate application CV', [
+            'actor_user_id' => auth()->id(),
+            'candidate_user_id' => $application->user_id,
+            'application_id' => $application->id,
+        ]);
 
-        return Storage::disk('local')->download(
+        return Storage::disk(config('filesystems.private'))->download(
             $application->resume_path,
             'CV-kandidat-'.$application->user_id.'.pdf',
-            ['Content-Type' => 'application/pdf'],
+            [
+                'Cache-Control' => 'private, no-store',
+                'Content-Type' => 'application/pdf',
+                'X-Content-Type-Options' => 'nosniff',
+            ],
         );
     }
 

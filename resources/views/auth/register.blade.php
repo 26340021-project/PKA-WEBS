@@ -48,7 +48,7 @@
                 @error('cf-turnstile-response')<span class="field-error">{{ $message }}</span>@enderror
                 <button class="button button-primary button-full" type="submit">Buat akun <span aria-hidden="true">↗</span></button>
             </form>
-            <p class="auth-privacy">Dengan membuat akun, kamu menyetujui penggunaan data untuk proses rekrutmen.</p>
+            <p class="auth-privacy">Informasi tentang pemrosesan data akun dan hak privasimu tersedia di <a href="{{ route('privacy.notice') }}">pemberitahuan privasi</a>. Persetujuan untuk data profil dan dokumen diminta saat kamu mengirimkannya.</p>
         </div>
     </section>
     @if (config('services.turnstile.site_key'))

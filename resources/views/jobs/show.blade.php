@@ -64,8 +64,12 @@
                     <p>Pencocokan kata kunci menggunakan keahlian yang kamu tulis di profil dan persyaratan posisi ini.</p>
                 </div>
                 @auth
-                    <button class="button button-dark" type="button" data-match-button data-url="{{ route('jobs.match', $careerListing) }}">Cek kecocokan <span aria-hidden="true">✳</span></button>
-                    <div class="match-result" data-match-result aria-live="polite"></div>
+                    @if (auth()->user()->candidateProfile?->privacy_consent_at)
+                        <button class="button button-dark" type="button" data-match-button data-url="{{ route('jobs.match', $careerListing) }}">Cek kecocokan <span aria-hidden="true">✳</span></button>
+                        <div class="match-result" data-match-result aria-live="polite"></div>
+                    @else
+                        <a class="button button-dark" href="{{ route('profile.edit') }}">Lengkapi profil &amp; persetujuan <span aria-hidden="true">↗</span></a>
+                    @endif
                 @else
                     <a class="button button-dark" href="{{ route('login', ['redirect' => request()->fullUrl()]) }}">Masuk untuk cek kecocokan <span aria-hidden="true">↗</span></a>
                 @endauth
@@ -97,6 +101,15 @@
                             <label class="form-label" for="cover_letter">Pesan untuk tim rekrutmen</label>
                             <textarea class="form-control cover-letter" id="cover_letter" name="cover_letter" minlength="30" maxlength="3000" required placeholder="Ceritakan secara singkat alasan kamu tertarik dan pengalaman yang relevan.">{{ old('cover_letter') }}</textarea>
                             @error('cover_letter')<span class="field-error">{{ $message }}</span>@enderror
+                            <input type="hidden" name="privacy_notice_version" value="{{ \App\Models\CandidateProfile::PRIVACY_NOTICE_VERSION }}">
+                            <aside class="privacy-consent-notice">
+                                <p>CV, pesan lamaran, serta data profil dan dokumen yang pernah kamu kirim akan diterima HRD untuk proses seleksi. Lihat <a href="{{ route('privacy.notice') }}">pemberitahuan privasi</a> untuk tujuan, retensi, dan hakmu.</p>
+                                <label class="privacy-consent-check">
+                                    <input type="checkbox" name="privacy_consent" value="1" @checked(old('privacy_consent')) required>
+                                    <span>Saya telah membaca pemberitahuan privasi dan menyetujui pemrosesan CV, pesan lamaran, data profil, dan dokumen saya untuk rekrutmen.</span>
+                                </label>
+                            </aside>
+                            @error('privacy_consent')<span class="field-error">{{ $message }}</span>@enderror
                             <small class="form-hint">CV yang digunakan: <a href="{{ route('profile.cv') }}">CV tersimpan ↗</a></small>
                             <button class="button button-primary button-full" type="submit">Kirim lamaran <span aria-hidden="true">↗</span></button>
                         </form>

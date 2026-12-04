@@ -27,7 +27,7 @@
                 <div class="hrd-inbox-list">
                     @forelse ($threads as $thread)
                         <a @class(['hrd-inbox-thread', 'is-selected' => $application?->id === $thread->id]) href="{{ route('hrd.chat.index', ['application' => $thread->id, 'search' => $search ?: null]) }}">
-                            @if ($thread->user->candidateProfile?->photo_path)
+                            @if ($thread->user->candidateProfile?->privacy_consent_at && $thread->user->candidateProfile?->photo_path)
                                 <img class="hrd-thread-avatar" src="{{ route('hrd.accounts.photo', $thread->user) }}" alt="">
                             @else
                                 <span class="hrd-thread-avatar hrd-thread-initial" aria-hidden="true">{{ str($thread->user->name)->substr(0, 1)->upper() }}</span>
@@ -52,7 +52,7 @@
                 @if ($application)
                     <header class="hrd-conversation-heading">
                         <div>
-                            @if ($application->user->candidateProfile?->photo_path)
+                            @if ($application->user->candidateProfile?->privacy_consent_at && $application->user->candidateProfile?->photo_path)
                                 <img class="hrd-thread-avatar" src="{{ route('hrd.accounts.photo', $application->user) }}" alt="">
                             @else
                                 <span class="hrd-thread-avatar hrd-thread-initial" aria-hidden="true">{{ str($application->user->name)->substr(0, 1)->upper() }}</span>

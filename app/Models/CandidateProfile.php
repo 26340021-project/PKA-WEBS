@@ -10,6 +10,8 @@ class CandidateProfile extends Model
 {
     use HasFactory;
 
+    public const PRIVACY_NOTICE_VERSION = '2026-12-04-v1';
+
     protected $fillable = [
         'phone',
         'location',
@@ -37,6 +39,8 @@ class CandidateProfile extends Model
         'diploma_file_path',
         'certificate_file_path',
         'other_file_path',
+        'privacy_consent_at',
+        'privacy_notice_version',
     ];
 
     protected function casts(): array
@@ -49,6 +53,7 @@ class CandidateProfile extends Model
             'address' => 'encrypted',
             'gender' => 'encrypted',
             'work_history' => 'array',
+            'privacy_consent_at' => 'immutable_datetime',
             'mother_name' => 'encrypted',
             'emergency_contact_name' => 'encrypted',
             'emergency_contact_phone' => 'encrypted',

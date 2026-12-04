@@ -17,7 +17,13 @@ class JobMatchController extends Controller
         abort_if($careerListing->deadline && $careerListing->deadline->lt(today()), 404);
 
         $profile = $request->user()->candidateProfile;
-        if (! $profile || empty($profile->skills)) {
+        if (! $profile?->privacy_consent_at) {
+            return response()->json([
+                'message' => 'Baca pemberitahuan privasi dan setujui pemrosesan profil sebelum menghitung kecocokan.',
+            ], 422);
+        }
+
+        if (empty($profile->skills)) {
             return response()->json([
                 'message' => 'Tambahkan keahlian pada profil terlebih dahulu agar kecocokan dapat dihitung.',
             ], 422);

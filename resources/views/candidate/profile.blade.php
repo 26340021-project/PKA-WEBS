@@ -11,12 +11,29 @@
                 <div class="profile-avatar candidate-profile-avatar">{{ str(auth()->user()->name)->substr(0, 1)->upper() }}</div>
             @endif
         </section>
+        @if ($unreadableSensitiveFields)
+            <div class="form-alert" role="alert">
+                Sebagian data terenkripsi tidak dapat dibuka. Data tersebut tidak akan ditimpa saat formulir disimpan; jika masih memiliki nilai yang benar, masukkan ulang pada kolom terkait. Periksa APP_KEY / APP_PREVIOUS_KEYS sebelum melakukan perubahan.
+            </div>
+        @endif
         @if ($errors->has('cv'))
             <div class="form-alert" role="alert">{{ $errors->first('cv') }}</div>
         @endif
         <form class="profile-form candidate-profile-form" method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data">
             @csrf
             @method('PUT')
+            <input type="hidden" name="privacy_notice_version" value="{{ \App\Models\CandidateProfile::PRIVACY_NOTICE_VERSION }}">
+            <aside class="privacy-consent-notice" aria-labelledby="privacy-consent-title">
+                <h2 id="privacy-consent-title">Informasi penggunaan data pribadi</h2>
+                <p>Data profil dan berkas yang kamu kirim dipakai untuk proses rekrutmen PT Putra Kusuma Agung, termasuk penilaian lamaran oleh HRD yang berwenang. Data dapat mencakup identitas, kontak, pendidikan, pengalaman, foto, CV, dokumen, serta kontak darurat pihak ketiga yang kamu cantumkan.</p>
+                <p>Data disimpan selama proses rekrutmen dan ditinjau untuk dihapus atau dianonimkan paling lambat 2 tahun setelah aktivitas rekrutmen terakhir, kecuali perlu disimpan untuk kewajiban hukum atau penyelesaian sengketa. Kamu dapat meminta akses, perbaikan, atau penghapusan dan menarik persetujuan melalui <a href="mailto:{{ config('careers.hrd_email') }}">{{ config('careers.hrd_email') }}</a>. Penarikan tidak membatalkan pemrosesan yang telah dilakukan secara sah.</p>
+                <p>Dasar pemrosesan dapat berbeda menurut tujuan dan ketentuan hukum; persetujuan ini khusus untuk pengiriman serta penggunaan data profil dan dokumen di portal. <a href="{{ route('privacy.notice') }}">Baca pemberitahuan privasi lengkap</a> dan <a href="https://jdih.komdigi.go.id/produk_hukum/view/id/832/t/undangundang+nomor+27+tahun+2022" target="_blank" rel="noopener noreferrer">UU No. 27 Tahun 2022 (JDIH Komdigi)</a>.</p>
+                <label class="privacy-consent-check">
+                    <input type="checkbox" name="privacy_consent" value="1" @checked(old('privacy_consent')) required>
+                    <span>Saya telah membaca pemberitahuan dan menyetujui pemrosesan data profil serta dokumen yang saya kirim untuk tujuan rekrutmen. Saya berwenang memberikan kontak darurat yang saya cantumkan.</span>
+                </label>
+                @error('privacy_consent')<span class="field-error">{{ $message }}</span>@enderror
+            </aside>
             <section class="profile-form-section candidate-profile-section">
                 <div class="form-section-intro"><span class="section-kicker">01 / BIODATA</span><h2>Data diri karyawan</h2><p>Lengkapi identitas dan informasi kontak yang diperlukan tim rekrutmen.</p></div>
                 <div class="form-fields">
@@ -29,7 +46,7 @@
                     <div class="form-field"><label class="form-label" for="nik">No. NIK / KTP</label><input class="form-control" id="nik" name="nik" inputmode="numeric" maxlength="16" value="{{ old('nik', $profile?->nik) }}" placeholder="16 digit NIK"><span class="form-hint">NIK dienkripsi saat disimpan.</span>@error('nik')<span class="field-error">{{ $message }}</span>@enderror</div>
                     <div class="form-field"><label class="form-label" for="gender">Jenis kelamin</label><select class="form-control" id="gender" name="gender"><option value="">Pilih jenis kelamin</option><option value="male" @selected(old('gender', $profile?->gender) === 'male')>Laki-laki</option><option value="female" @selected(old('gender', $profile?->gender) === 'female')>Perempuan</option><option value="undisclosed" @selected(old('gender', $profile?->gender) === 'undisclosed')>Tidak ingin menyebutkan</option></select>@error('gender')<span class="field-error">{{ $message }}</span>@enderror</div>
                     <div class="form-field form-field-wide"><label class="form-label" for="address">Alamat lengkap</label><textarea class="form-control" id="address" name="address" rows="3" maxlength="1000" autocomplete="street-address">{{ old('address', $profile?->address) }}</textarea>@error('address')<span class="field-error">{{ $message }}</span>@enderror</div>
-                    <div class="form-field form-field-wide"><label class="form-label" for="photo">Foto profil (opsional)</label><input class="form-control file-input" id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp"><span class="form-hint">JPG, PNG, atau WebP. Maksimal 3 MB; foto hanya terlihat di portal saat masuk.</span>@error('photo')<span class="field-error">{{ $message }}</span>@enderror</div>
+                    <div class="form-field form-field-wide"><label class="form-label" for="photo">Foto profil (opsional)</label><input class="form-control file-input" id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp"><span class="form-hint">JPG, PNG, atau WebP. Maksimal 3 MB; foto hanya terlihat di portal saat masuk.</span>@if ($profile?->photo_path)<label class="privacy-consent-check"><input type="checkbox" name="remove_photo" value="1"><span>Hapus foto profil (diabaikan jika foto pengganti diunggah).</span></label>@endif @error('photo')<span class="field-error">{{ $message }}</span>@enderror</div>
                     <div class="form-field form-field-wide"><label class="form-label" for="headline">Headline profesional</label><input class="form-control" id="headline" name="headline" value="{{ old('headline', $profile?->headline) }}" maxlength="140" placeholder="Contoh: Staf administrasi dengan pengalaman 2 tahun">@error('headline')<span class="field-error">{{ $message }}</span>@enderror</div>
                     <div class="form-field form-field-wide"><label class="form-label" for="summary">Ringkasan diri</label><textarea class="form-control" id="summary" name="summary" rows="4" maxlength="3000" placeholder="Ceritakan pengalaman, minat, dan hal yang ingin kamu capai.">{{ old('summary', $profile?->summary) }}</textarea>@error('summary')<span class="field-error">{{ $message }}</span>@enderror</div>
                 </div>
@@ -83,6 +100,7 @@
                     <div class="form-field form-field-wide">
                         @if ($profile?->cv_file_path)
                             <div class="cv-saved"><span class="cv-file-icon">PDF</span><div><strong>CV tersimpan</strong><span>PDF pribadi · <a href="{{ route('profile.cv') }}">Lihat / unduh CV ↗</a></span></div></div>
+                            <label class="privacy-consent-check"><input type="checkbox" name="remove_cv" value="1"><span>Hapus CV tersimpan (diabaikan jika CV pengganti diunggah).</span></label>
                         @endif
                         <label class="form-label" for="cv">{{ $profile?->cv_file_path ? 'Ganti CV (opsional)' : 'Pilih CV PDF' }}</label>
                         <input class="form-control file-input" id="cv" name="cv" type="file" accept="application/pdf,.pdf">
@@ -99,6 +117,7 @@
                             <label class="form-label" for="{{ $input }}">{{ $profile?->{$document['column']} ? 'Ganti '.$document['label'].' (opsional)' : 'Unggah '.$document['label'] }}</label>
                             @if ($profile?->{$document['column']})
                                 <span class="candidate-document-saved">Berkas sebelumnya tersimpan privat. Unggah file baru jika ingin menggantinya.</span>
+                                <label class="privacy-consent-check"><input type="checkbox" name="{{ 'remove_'.$input }}" value="1"><span>Hapus {{ $document['label'] }} tersimpan (diabaikan jika file pengganti diunggah).</span></label>
                             @endif
                             <input class="form-control file-input" id="{{ $input }}" name="{{ $input }}" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp">
                             @error($input)<span class="field-error">{{ $message }}</span>@enderror

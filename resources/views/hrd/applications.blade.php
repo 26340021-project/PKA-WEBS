@@ -30,7 +30,8 @@
                 @php
                     $candidate = $application->user;
                     $profile = $candidate->candidateProfile;
-                    $whatsapp = preg_replace('/\D+/', '', $profile?->phone ?? '');
+                    $hasPrivacyConsent = (bool) $profile?->privacy_consent_at;
+                    $whatsapp = $hasPrivacyConsent ? preg_replace('/\D+/', '', $profile?->phone ?? '') : '';
                     if (str_starts_with($whatsapp, '0')) {
                         $whatsapp = '62'.substr($whatsapp, 1);
                     } elseif ($whatsapp !== '' && ! str_starts_with($whatsapp, '62')) {
@@ -48,7 +49,7 @@
                 <article class="hrd-card hrd-application">
                     <div class="hrd-candidate-heading">
                         <div class="hrd-candidate-identity">
-                            @if ($profile?->photo_path)
+                            @if ($hasPrivacyConsent && $profile?->photo_path)
                                 <img class="hrd-candidate-photo" src="{{ route('hrd.accounts.photo', $candidate) }}" alt="Foto {{ $candidate->name }}">
                             @else
                                 <span class="hrd-candidate-photo hrd-candidate-initial" aria-hidden="true">{{ str($candidate->name)->substr(0, 1)->upper() }}</span>
@@ -59,24 +60,26 @@
                                 <p>{{ $candidate->email }} · Dikirim {{ $application->created_at->translatedFormat('d F Y') }}</p>
                             </div>
                         </div>
-                        <a class="button button-outline button-small" href="{{ route('hrd.applications.cv', $application) }}">Unduh CV saat melamar</a>
+                        @if ($hasPrivacyConsent)
+                            <a class="button button-outline button-small" href="{{ route('hrd.applications.cv', $application) }}">Unduh CV saat melamar</a>
+                        @endif
                     </div>
 
-                    @if ($profile?->headline || $profile?->location || $profile?->phone)
+                    @if ($hasPrivacyConsent && ($profile?->headline || $profile?->location || $profile?->phone))
                         <div class="hrd-candidate-facts">
                             @if ($profile?->headline)<span>{{ $profile->headline }}</span>@endif
                             @if ($profile?->location)<span>{{ $profile->location }}</span>@endif
                             @if ($profile?->phone)<span>{{ $profile->phone }}</span>@endif
                         </div>
                     @endif
-                    @if ($profile?->skills)
+                    @if ($hasPrivacyConsent && $profile?->skills)
                         <div class="hrd-candidate-skills" aria-label="Keahlian kandidat">
                             @foreach ($profile->skills as $skill)
                                 <span>{{ $skill }}</span>
                             @endforeach
                         </div>
                     @endif
-                    @if ($application->cover_letter)
+                    @if ($hasPrivacyConsent && $application->cover_letter)
                         <p class="hrd-cover-letter">{{ $application->cover_letter }}</p>
                     @endif
 

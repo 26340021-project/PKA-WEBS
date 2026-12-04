@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CandidateProfile;
 use App\Models\User;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -25,7 +27,9 @@ class HrdCandidateController extends Controller
                 $query->where(function ($query) use ($search) {
                     $query->where('name', 'like', '%'.$search.'%')
                         ->orWhere('email', 'like', '%'.$search.'%')
-                        ->orWhereHas('candidateProfile', fn ($profile) => $profile->where('phone', 'like', '%'.$search.'%'));
+                        ->orWhereHas('candidateProfile', fn ($profile) => $profile
+                            ->whereNotNull('privacy_consent_at')
+                            ->where('phone', 'like', '%'.$search.'%'));
                 });
             })
             ->latest()
@@ -47,20 +51,14 @@ class HrdCandidateController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', Password::min(12)->letters()->mixedCase()->numbers()->symbols(), 'confirmed'],
-            ...$this->profileRules(),
         ]);
 
-        $photoPath = $this->storePhoto($request);
         $candidate = User::create([
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => $data['password'],
         ]);
         $candidate->forceFill(['role' => 'candidate', 'is_active' => true])->save();
-        $candidate->candidateProfile()->create([
-            ...$this->profileAttributes($data),
-            'photo_path' => $photoPath,
-        ]);
 
         return redirect()->route('hrd.accounts.show', $candidate)
             ->with('status', 'Akun kandidat berhasil dibuat.');
@@ -72,8 +70,10 @@ class HrdCandidateController extends Controller
         $candidate->load(['candidateProfile', 'applications.careerListing']);
 
         $unreadableSensitiveFields = [];
-        $profile = $candidate->candidateProfile;
-        foreach ([
+        $storedProfile = $candidate->candidateProfile;
+        $profile = $storedProfile ? clone $storedProfile : null;
+        $hasPrivacyConsent = (bool) $profile?->privacy_consent_at;
+        $sensitiveFields = [
             'birth_place',
             'birth_date',
             'nik',
@@ -83,30 +83,129 @@ class HrdCandidateController extends Controller
             'emergency_contact_name',
             'emergency_contact_phone',
             'emergency_contact_address',
-        ] as $field) {
-            try {
-                $profile?->getAttribute($field);
-            } catch (DecryptException) {
-                $profile->setAttribute($field, null);
-                $unreadableSensitiveFields[] = $field;
+        ];
+        $profileFields = [
+            ...$sensitiveFields,
+            'phone',
+            'location',
+            'headline',
+            'summary',
+            'skills',
+            'experience',
+            'education',
+            'last_education',
+            'major',
+            'graduation_year',
+            'work_history',
+            'photo_path',
+            'cv_file_path',
+            'ktp_file_path',
+            'diploma_file_path',
+            'certificate_file_path',
+            'other_file_path',
+        ];
+
+        if (! $hasPrivacyConsent) {
+            foreach ($profileFields as $field) {
+                $profile?->setAttribute($field, null);
             }
+        } else {
+            foreach ($sensitiveFields as $field) {
+                try {
+                    $profile?->getAttribute($field);
+                } catch (DecryptException) {
+                    $profile->setAttribute($field, null);
+                    $unreadableSensitiveFields[] = $field;
+                }
+            }
+
+            Log::info('HRD accessed candidate private profile', [
+                'actor_user_id' => auth()->id(),
+                'candidate_user_id' => $candidate->id,
+            ]);
         }
 
-        return view('hrd.accounts.show', compact('candidate', 'unreadableSensitiveFields'));
+        return view('hrd.accounts.show', compact(
+            'candidate',
+            'profile',
+            'unreadableSensitiveFields',
+            'hasPrivacyConsent',
+        ));
     }
 
     public function update(Request $request, User $candidate): RedirectResponse
     {
         $this->ensureCandidate($candidate);
+        $candidate->loadMissing('candidateProfile');
+        $profileInputs = [
+            ...array_keys($this->profileRules()),
+            ...array_keys($this->privateProfileRules()),
+            'remove_photo',
+            'remove_cv',
+            'remove_ktp_document',
+            'remove_diploma_document',
+            'remove_certificate_document',
+            'remove_other_document',
+        ];
+        if (! $candidate->candidateProfile?->privacy_consent_at && $request->hasAny($profileInputs)) {
+            abort(403, 'Kandidat belum memberikan persetujuan untuk pemrosesan data profil.');
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($candidate->id)],
             'password' => ['nullable', Password::min(12)->letters()->mixedCase()->numbers()->symbols(), 'confirmed'],
             ...$this->profileRules(),
+            ...$this->privateProfileRules(),
+            'remove_photo' => ['sometimes', 'boolean'],
+            'remove_cv' => ['sometimes', 'boolean'],
+            'remove_ktp_document' => ['sometimes', 'boolean'],
+            'remove_diploma_document' => ['sometimes', 'boolean'],
+            'remove_certificate_document' => ['sometimes', 'boolean'],
+            'remove_other_document' => ['sometimes', 'boolean'],
         ]);
 
-        $previousPhoto = $candidate->candidateProfile?->photo_path;
-        $photoPath = $this->storePhoto($request);
+        $profile = $candidate->candidateProfile;
+        $previousPaths = [
+            'photo' => $profile?->photo_path,
+            'cv' => $profile?->cv_file_path,
+            'ktp_document' => $profile?->ktp_file_path,
+            'diploma_document' => $profile?->diploma_file_path,
+            'certificate_document' => $profile?->certificate_file_path,
+            'other_document' => $profile?->other_file_path,
+        ];
+        $uploads = [
+            'photo' => 'photo_path',
+            'cv' => 'cv_file_path',
+            'ktp_document' => 'ktp_file_path',
+            'diploma_document' => 'diploma_file_path',
+            'certificate_document' => 'certificate_file_path',
+            'other_document' => 'other_file_path',
+        ];
+        $removeInputs = [
+            'photo' => 'remove_photo',
+            'cv' => 'remove_cv',
+            'ktp_document' => 'remove_ktp_document',
+            'diploma_document' => 'remove_diploma_document',
+            'certificate_document' => 'remove_certificate_document',
+            'other_document' => 'remove_other_document',
+        ];
+        $newPaths = [];
+        foreach ($uploads as $input => $column) {
+            if ($request->hasFile($input)) {
+                $path = $request->file($input)->store(
+                    $input === 'photo' ? 'candidate-photos' : ($input === 'cv' ? 'candidate-cvs' : 'candidate-documents'),
+                    config('filesystems.private'),
+                );
+                if (! $path) {
+                    throw new RuntimeException('Candidate file could not be stored on the private disk.');
+                }
+                $newPaths[$column] = $path;
+            } elseif ($request->boolean($removeInputs[$input])) {
+                $newPaths[$column] = null;
+            }
+        }
+
         $candidate->name = $data['name'];
         $candidate->email = $data['email'];
         if (filled($data['password'] ?? null)) {
@@ -114,15 +213,31 @@ class HrdCandidateController extends Controller
         }
         $candidate->save();
 
-        $profileAttributes = $this->profileAttributes($data);
-        if ($photoPath) {
-            $profileAttributes['photo_path'] = $photoPath;
-        }
-        $candidate->candidateProfile()->updateOrCreate([], $profileAttributes);
+        if ($candidate->candidateProfile?->privacy_consent_at) {
+            $profileAttributes = $this->profileAttributes($data);
+            foreach ($this->unreadableSensitiveFields($candidate->candidateProfile, $data) as $field) {
+                unset($profileAttributes[$field]);
+            }
+            $profileAttributes = [...$profileAttributes, ...$newPaths];
+            $candidate->candidateProfile()->updateOrCreate([], $profileAttributes);
 
-        if ($photoPath && $previousPhoto) {
-            Storage::disk('local')->delete($previousPhoto);
+            foreach ($uploads as $input => $column) {
+                $previousPath = $previousPaths[$input];
+                if (! $previousPath || (! isset($newPaths[$column]) && ! $request->boolean($removeInputs[$input]))) {
+                    continue;
+                }
+                if ($input === 'cv' && $candidate->applications()->where('resume_path', $previousPath)->exists()) {
+                    continue;
+                }
+                Storage::disk(config('filesystems.private'))->delete($previousPath);
+            }
         }
+
+        Log::info('HRD updated candidate private profile', [
+            'actor_user_id' => auth()->id(),
+            'candidate_user_id' => $candidate->id,
+            'file_changes' => array_keys($newPaths),
+        ]);
 
         return redirect()->route('hrd.accounts.show', $candidate)
             ->with('status', 'Data kandidat berhasil diperbarui.');
@@ -147,11 +262,14 @@ class HrdCandidateController extends Controller
     public function photo(User $candidate)
     {
         $this->ensureCandidate($candidate);
+        $this->ensureCandidateConsent($candidate);
         $path = $candidate->candidateProfile?->photo_path;
-        abort_unless($path && Storage::disk('local')->exists($path), 404);
+        abort_unless($path && Storage::disk(config('filesystems.private'))->exists($path), 404);
+        $this->logPrivateFileAccess($candidate, 'photo');
 
-        return Storage::disk('local')->response($path, null, [
+        return Storage::disk(config('filesystems.private'))->response($path, null, [
             'Content-Disposition' => 'inline',
+            'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }
@@ -159,11 +277,14 @@ class HrdCandidateController extends Controller
     public function cv(User $candidate)
     {
         $this->ensureCandidate($candidate);
+        $this->ensureCandidateConsent($candidate);
         $path = $candidate->candidateProfile?->cv_file_path;
-        abort_unless($path && Storage::disk('local')->exists($path), 404);
+        abort_unless($path && Storage::disk(config('filesystems.private'))->exists($path), 404);
+        $this->logPrivateFileAccess($candidate, 'cv');
 
-        return Storage::disk('local')->download($path, 'CV-kandidat-'.$candidate->id.'.pdf', [
+        return Storage::disk(config('filesystems.private'))->download($path, 'CV-kandidat-'.$candidate->id.'.pdf', [
             'Content-Type' => 'application/pdf',
+            'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }
@@ -171,6 +292,7 @@ class HrdCandidateController extends Controller
     public function document(User $candidate, string $document)
     {
         $this->ensureCandidate($candidate);
+        $this->ensureCandidateConsent($candidate);
 
         $documents = [
             'ktp' => ['column' => 'ktp_file_path', 'name' => 'KTP'],
@@ -181,11 +303,12 @@ class HrdCandidateController extends Controller
         abort_unless(isset($documents[$document]), 404);
 
         $path = data_get($candidate->candidateProfile, $documents[$document]['column']);
-        abort_unless($path && Storage::disk('local')->exists($path), 404);
+        abort_unless($path && Storage::disk(config('filesystems.private'))->exists($path), 404);
+        $this->logPrivateFileAccess($candidate, $document);
 
         $extension = pathinfo($path, PATHINFO_EXTENSION);
 
-        return Storage::disk('local')->download(
+        return Storage::disk(config('filesystems.private'))->download(
             $path,
             $documents[$document]['name'].'-'.$candidate->id.'.'.$extension,
             [
@@ -209,11 +332,47 @@ class HrdCandidateController extends Controller
         ];
     }
 
+    private function privateProfileRules(): array
+    {
+        return [
+            'birth_place' => ['nullable', 'string', 'max:120'],
+            'birth_date' => ['nullable', 'date', 'before:today'],
+            'nik' => ['nullable', 'digits:16'],
+            'address' => ['nullable', 'string', 'max:1000'],
+            'gender' => ['nullable', 'in:male,female,undisclosed'],
+            'last_education' => ['nullable', 'string', 'max:120'],
+            'major' => ['nullable', 'string', 'max:160'],
+            'graduation_year' => ['nullable', 'integer', 'min:1950', 'max:'.now()->year],
+            'work_history' => ['nullable', 'array', 'max:3'],
+            'work_history.*' => ['array:company,department,period'],
+            'work_history.*.company' => ['nullable', 'string', 'max:160'],
+            'work_history.*.department' => ['nullable', 'string', 'max:120'],
+            'work_history.*.period' => ['nullable', 'string', 'max:80'],
+            'mother_name' => ['nullable', 'string', 'max:120'],
+            'emergency_contact_name' => ['nullable', 'string', 'max:120'],
+            'emergency_contact_phone' => ['nullable', 'string', 'max:32'],
+            'emergency_contact_address' => ['nullable', 'string', 'max:1000'],
+            'cv' => ['nullable', 'file', 'mimes:pdf', 'max:5120'],
+            'ktp_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
+            'diploma_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
+            'certificate_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
+            'other_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
+        ];
+    }
+
     private function profileAttributes(array $data): array
     {
         $skills = preg_split('/[\r\n,;]+/', $data['skills'] ?? '') ?: [];
+        $workHistory = array_map(
+            fn (array $entry) => array_map(static fn ($value) => is_string($value) ? trim($value) : $value, $entry),
+            $data['work_history'] ?? [],
+        );
+        $workHistory = array_values(array_filter(
+            $workHistory,
+            fn (array $entry) => count(array_filter($entry, fn ($value) => filled($value))) > 0,
+        ));
 
-        return [
+        $attributes = [
             'phone' => $data['phone'] ?? null,
             'location' => $data['location'] ?? null,
             'headline' => $data['headline'] ?? null,
@@ -221,21 +380,77 @@ class HrdCandidateController extends Controller
             'skills' => array_values(array_unique(array_filter(array_map('trim', $skills)))),
             'experience' => $data['experience'] ?? null,
             'education' => $data['education'] ?? null,
+            'birth_place' => $data['birth_place'] ?? null,
+            'birth_date' => $data['birth_date'] ?? null,
+            'nik' => $data['nik'] ?? null,
+            'address' => $data['address'] ?? null,
+            'gender' => $data['gender'] ?? null,
+            'last_education' => $data['last_education'] ?? null,
+            'major' => $data['major'] ?? null,
+            'graduation_year' => $data['graduation_year'] ?? null,
+            'work_history' => $workHistory,
+            'mother_name' => $data['mother_name'] ?? null,
+            'emergency_contact_name' => $data['emergency_contact_name'] ?? null,
+            'emergency_contact_phone' => $data['emergency_contact_phone'] ?? null,
+            'emergency_contact_address' => $data['emergency_contact_address'] ?? null,
         ];
+
+        return array_filter(
+            $attributes,
+            fn ($value, $field): bool => array_key_exists($field, $data),
+            ARRAY_FILTER_USE_BOTH,
+        );
     }
 
-    private function storePhoto(Request $request): ?string
+    private function ensureCandidateConsent(User $candidate): void
     {
-        if (! $request->hasFile('photo')) {
-            return null;
+        abort_unless($candidate->candidateProfile?->privacy_consent_at, 403);
+    }
+
+    private function unreadableSensitiveFields(CandidateProfile $profile, array $data): array
+    {
+        $unreadableFields = [];
+        foreach ([
+            'birth_place',
+            'birth_date',
+            'nik',
+            'address',
+            'gender',
+            'mother_name',
+            'emergency_contact_name',
+            'emergency_contact_phone',
+            'emergency_contact_address',
+        ] as $field) {
+            if (! filled($profile->getRawOriginal($field))) {
+                continue;
+            }
+            try {
+                $profile->getAttribute($field);
+            } catch (DecryptException) {
+                if (! filled($data[$field] ?? null)) {
+                    $unreadableFields[] = $field;
+                }
+            }
         }
 
-        $path = $request->file('photo')->store('candidate-photos', 'local');
-        if (! $path) {
-            throw new RuntimeException('Candidate photo could not be stored on the private disk.');
+        if ($unreadableFields) {
+            Log::warning('HRD candidate update preserved unreadable encrypted fields', [
+                'actor_user_id' => auth()->id(),
+                'candidate_user_id' => $profile->user_id,
+                'fields' => $unreadableFields,
+            ]);
         }
 
-        return $path;
+        return $unreadableFields;
+    }
+
+    private function logPrivateFileAccess(User $candidate, string $fileType): void
+    {
+        Log::info('HRD accessed candidate private file', [
+            'actor_user_id' => auth()->id(),
+            'candidate_user_id' => $candidate->id,
+            'file_type' => $fileType,
+        ]);
     }
 
     private function ensureCandidate(User $candidate): void

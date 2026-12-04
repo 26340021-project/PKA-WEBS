@@ -15,6 +15,7 @@ use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+Route::view('/privacy-notice', 'privacy.notice')->name('privacy.notice');
 Route::get('/jobs/{careerListing:slug}', [JobController::class, 'show'])->name('jobs.show');
 
 Route::middleware('guest')->group(function () {

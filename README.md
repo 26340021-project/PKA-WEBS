@@ -75,6 +75,16 @@ Notifikasi aplikasi diarahkan ke `HRD_EMAIL` (default `putrakusumaagung@gmail.co
 
 Admin HRD dapat membuka **Dashboard HRD** untuk mengelola lowongan, melihat lamaran, mengunduh CV, mengubah status (termasuk sedang diproses dan diterima), serta mengirim pesan melalui chat portal. Tombol email membuka aplikasi email dan tombol WhatsApp membuka percakapan WhatsApp kandidat jika nomor telepon tersedia; pengiriman WhatsApp otomatis memerlukan integrasi WhatsApp Business API yang dikonfigurasi terpisah.
 
+## Privasi dan data kandidat
+
+Portal meminta persetujuan eksplisit beserta versi pemberitahuan privasi saat kandidat menyimpan profil/dokumen atau mengirim lamaran. Waktu dan versi persetujuan disimpan pada profil kandidat. Data profil dan dokumen kandidat lama tanpa catatan persetujuan tidak ditampilkan atau dapat diunduh HRD sampai kandidat menyetujui dan mengirim ulang datanya. HRD dapat memperbarui biodata dan mengganti/menghapus berkas pada detail kandidat; akses dan perubahan berkas dicatat pada log aplikasi.
+
+Pemberitahuan privasi tersedia di `/privacy-notice` dan merujuk UU No. 27 Tahun 2022. Teks tersebut merupakan draf operasional dan perlu ditinjau penasihat hukum serta disesuaikan dengan praktik, kontak pengendali, dasar pemrosesan, dan jadwal retensi perusahaan. Penghapusan/anonimisasi setelah masa retensi merupakan tanggung jawab proses operasional; aplikasi belum menjalankan penghapusan otomatis.
+
+Setelah deploy versi ini ke Railway, set `APP_URL=https://pka-webs-production.up.railway.app`, `APP_ENV=production`, `APP_DEBUG=false`, dan `DB_CONNECTION=pgsql`. Tambahkan `DATABASE_URL` sebagai **Reference Variable** dari service PostgreSQL Railway. Laravel membaca `DATABASE_URL` langsung untuk koneksi PostgreSQL. Jalankan `php artisan railway:doctor` dari terminal service untuk memeriksa konfigurasi; perintah ini hanya membaca konfigurasi/status migrasi dan tidak mengubah variabel atau database. Jika database bermigrasi, buat backup terlebih dahulu lalu jalankan `php artisan migrate --force` secara manual. Migrasi privasi hanya menambah dua kolom nullable; jangan memakai `migrate:fresh` atau menghapus database. Jangan mengganti `APP_KEY` yang sedang digunakan karena dapat membuat biodata terenkripsi lama tidak terbaca.
+
+Unggahan kandidat memakai `PRIVATE_FILESYSTEM_DISK` (default `local`). Untuk menyimpannya melintasi redeploy, pasang Railway Volume di `storage/app/private` dan pastikan service mempunyai akses tulis; atau konfigurasi `PRIVATE_FILESYSTEM_DISK=s3` beserta kredensial bucket privat. Pemeriksa `railway:doctor` memberi peringatan jika disk lokal tidak berada di bawah path volume Railway.
+
 ## Layanan matcher Python
 
 Laravel menggunakan algoritma lokal sebagai fallback. Untuk mengaktifkan FastAPI matcher, jalankan `python -m uvicorn services.matcher.main:app --host 127.0.0.1 --port 8000`, lalu set `MATCHER_URL=http://127.0.0.1:8000` pada `.env` dan jalankan `php artisan config:clear`. Jika layanan tidak tersedia atau tidak merespons, Laravel otomatis memakai pencocokan keahlian lokal.

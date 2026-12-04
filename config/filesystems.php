@@ -14,6 +14,8 @@ return [
     */
 
     'default' => env('FILESYSTEM_DISK', 'local'),
+    'private' => env('PRIVATE_FILESYSTEM_DISK', 'local'),
+    'railway_volume_path' => env('RAILWAY_VOLUME_MOUNT_PATH'),
 
     /*
     |--------------------------------------------------------------------------

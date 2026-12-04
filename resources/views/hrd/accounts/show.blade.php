@@ -3,12 +3,22 @@
 @section('hrd-page-title', 'Detail kandidat')
 
 @section('content')
-    @php($profile = $candidate->candidateProfile)
-    @php($genderLabels = ['male' => 'Laki-laki', 'female' => 'Perempuan', 'undisclosed' => 'Tidak ingin menyebutkan'])
+    @php
+        $genderLabels = ['male' => 'Laki-laki', 'female' => 'Perempuan', 'undisclosed' => 'Tidak ingin menyebutkan'];
+    @endphp
     <div class="hrd-dashboard">
         @if ($unreadableSensitiveFields)
             <div class="form-alert" role="alert">
                 Sebagian biodata terenkripsi tidak dapat dibuka dengan konfigurasi saat ini. Tidak ada data yang diubah. Periksa APP_KEY dan APP_PREVIOUS_KEYS Railway untuk memulihkan akses.
+            </div>
+        @endif
+        @if ($hasPrivacyConsent)
+            <div class="privacy-consent-notice" role="status">
+                Kandidat menyetujui pemrosesan data profil pada {{ $profile->privacy_consent_at->translatedFormat('d M Y H:i') }} (pemberitahuan versi {{ $profile->privacy_notice_version }}).
+            </div>
+        @else
+            <div class="privacy-consent-notice" role="status">
+                Biodata, foto, dan dokumen kandidat disembunyikan karena belum ada persetujuan privasi tercatat. HRD dapat mengelola akun, tetapi minta kandidat membaca pemberitahuan privasi dan menyetujui sebelum mengirim data profil.
             </div>
         @endif
         <section class="hrd-dashboard-intro">
@@ -51,6 +61,7 @@
             </div>
         </section>
 
+        @if ($hasPrivacyConsent)
         <section class="dashboard-section hrd-section hrd-candidate-biodata">
             <div class="hrd-section-heading">
                 <div><span class="section-kicker">BIODATA KARYAWAN</span><h2>Data diri &amp; kontak darurat<span class="heading-dot">.</span></h2><p>Data identitas dan keluarga hanya tersedia untuk HRD berwenang.</p></div>
@@ -107,16 +118,20 @@
                     <div>
                         <dt>Berkas pendukung</dt>
                         <dd class="hrd-candidate-documents">
-                            @php($documents = [
-                                'ktp' => ['path' => $profile?->ktp_file_path, 'label' => 'KTP'],
-                                'diploma' => ['path' => $profile?->diploma_file_path, 'label' => 'Ijazah'],
-                                'certificate' => ['path' => $profile?->certificate_file_path, 'label' => 'Sertifikat'],
-                                'other' => ['path' => $profile?->other_file_path, 'label' => 'Berkas lain'],
-                            ])
-                            @php($hasDocuments = false)
+                            @php
+                                $documents = [
+                                    'ktp' => ['path' => $profile?->ktp_file_path, 'label' => 'KTP'],
+                                    'diploma' => ['path' => $profile?->diploma_file_path, 'label' => 'Ijazah'],
+                                    'certificate' => ['path' => $profile?->certificate_file_path, 'label' => 'Sertifikat'],
+                                    'other' => ['path' => $profile?->other_file_path, 'label' => 'Berkas lain'],
+                                ];
+                                $hasDocuments = false;
+                            @endphp
                             @foreach ($documents as $document => $details)
                                 @if ($details['path'])
-                                    @php($hasDocuments = true)
+                                    @php
+                                        $hasDocuments = true;
+                                    @endphp
                                     <a class="hrd-document-link" href="{{ route('hrd.accounts.documents', ['candidate' => $candidate, 'document' => $document]) }}">Unduh {{ $details['label'] }} ↗</a>
                                 @endif
                             @endforeach
@@ -155,6 +170,7 @@
                 @endforelse
             </section>
         </div>
+        @endif
 
         <section class="dashboard-section hrd-section" id="edit-account">
             <div class="hrd-section-heading">
@@ -167,6 +183,7 @@
                 <div class="hrd-account-form-grid">
                     <label class="form-field"><span class="form-label">Nama lengkap</span><input class="form-control" name="name" value="{{ old('name', $candidate->name) }}" required maxlength="120">@error('name')<span class="field-error">{{ $message }}</span>@enderror</label>
                     <label class="form-field"><span class="form-label">Email</span><input class="form-control" name="email" type="email" value="{{ old('email', $candidate->email) }}" required maxlength="255">@error('email')<span class="field-error">{{ $message }}</span>@enderror</label>
+                    @if ($hasPrivacyConsent)
                     <label class="form-field"><span class="form-label">Nomor telepon</span><input class="form-control" name="phone" type="tel" value="{{ old('phone', $profile?->phone) }}" maxlength="32">@error('phone')<span class="field-error">{{ $message }}</span>@enderror</label>
                     <label class="form-field"><span class="form-label">Domisili</span><input class="form-control" name="location" value="{{ old('location', $profile?->location) }}" maxlength="120">@error('location')<span class="field-error">{{ $message }}</span>@enderror</label>
                     <label class="form-field hrd-account-wide"><span class="form-label">Headline profesional</span><input class="form-control" name="headline" value="{{ old('headline', $profile?->headline) }}" maxlength="140">@error('headline')<span class="field-error">{{ $message }}</span>@enderror</label>
@@ -175,6 +192,58 @@
                     <label class="form-field hrd-account-wide"><span class="form-label">Pengalaman kerja</span><textarea class="form-control" name="experience" rows="4" maxlength="5000">{{ old('experience', $profile?->experience) }}</textarea>@error('experience')<span class="field-error">{{ $message }}</span>@enderror</label>
                     <label class="form-field hrd-account-wide"><span class="form-label">Pendidikan</span><textarea class="form-control" name="education" rows="3" maxlength="3000">{{ old('education', $profile?->education) }}</textarea>@error('education')<span class="field-error">{{ $message }}</span>@enderror</label>
                     <label class="form-field hrd-account-wide"><span class="form-label">Ganti foto profil (opsional)</span><input class="form-control file-input" name="photo" type="file" accept="image/jpeg,image/png,image/webp"><span class="form-hint">JPG, PNG, atau WebP. Maksimal 3 MB; foto disimpan privat.</span>@error('photo')<span class="field-error">{{ $message }}</span>@enderror</label>
+                    <label class="form-field"><span class="form-label">Tempat lahir</span><input class="form-control" name="birth_place" value="{{ old('birth_place', $profile?->birth_place) }}" maxlength="120">@error('birth_place')<span class="field-error">{{ $message }}</span>@enderror</label>
+                    <label class="form-field"><span class="form-label">Tanggal lahir</span><input class="form-control" name="birth_date" type="date" value="{{ old('birth_date', $profile?->birth_date) }}">@error('birth_date')<span class="field-error">{{ $message }}</span>@enderror</label>
+                    <label class="form-field"><span class="form-label">NIK</span><input class="form-control" name="nik" inputmode="numeric" maxlength="16" value="{{ old('nik', $profile?->nik) }}">@error('nik')<span class="field-error">{{ $message }}</span>@enderror</label>
+                    <label class="form-field"><span class="form-label">Jenis kelamin</span><select class="form-control" name="gender"><option value="">Pilih</option><option value="male" @selected(old('gender', $profile?->gender) === 'male')>Laki-laki</option><option value="female" @selected(old('gender', $profile?->gender) === 'female')>Perempuan</option><option value="undisclosed" @selected(old('gender', $profile?->gender) === 'undisclosed')>Tidak ingin menyebutkan</option></select>@error('gender')<span class="field-error">{{ $message }}</span>@enderror</label>
+                    <label class="form-field hrd-account-wide"><span class="form-label">Alamat lengkap</span><textarea class="form-control" name="address" rows="3" maxlength="1000">{{ old('address', $profile?->address) }}</textarea>@error('address')<span class="field-error">{{ $message }}</span>@enderror</label>
+                    <label class="form-field"><span class="form-label">Pendidikan terakhir</span><input class="form-control" name="last_education" value="{{ old('last_education', $profile?->last_education) }}" maxlength="120">@error('last_education')<span class="field-error">{{ $message }}</span>@enderror</label>
+                    <label class="form-field"><span class="form-label">Jurusan</span><input class="form-control" name="major" value="{{ old('major', $profile?->major) }}" maxlength="160">@error('major')<span class="field-error">{{ $message }}</span>@enderror</label>
+                    <label class="form-field"><span class="form-label">Tahun lulus</span><input class="form-control" name="graduation_year" type="number" min="1950" max="{{ now()->year }}" value="{{ old('graduation_year', $profile?->graduation_year) }}">@error('graduation_year')<span class="field-error">{{ $message }}</span>@enderror</label>
+                    <label class="form-field"><span class="form-label">Nama ibu kandung</span><input class="form-control" name="mother_name" value="{{ old('mother_name', $profile?->mother_name) }}" maxlength="120">@error('mother_name')<span class="field-error">{{ $message }}</span>@enderror</label>
+                    <label class="form-field"><span class="form-label">Kontak darurat — nama</span><input class="form-control" name="emergency_contact_name" value="{{ old('emergency_contact_name', $profile?->emergency_contact_name) }}" maxlength="120">@error('emergency_contact_name')<span class="field-error">{{ $message }}</span>@enderror</label>
+                    <label class="form-field"><span class="form-label">Kontak darurat — telepon</span><input class="form-control" name="emergency_contact_phone" value="{{ old('emergency_contact_phone', $profile?->emergency_contact_phone) }}" maxlength="32">@error('emergency_contact_phone')<span class="field-error">{{ $message }}</span>@enderror</label>
+                    <label class="form-field hrd-account-wide"><span class="form-label">Kontak darurat — alamat</span><textarea class="form-control" name="emergency_contact_address" rows="2" maxlength="1000">{{ old('emergency_contact_address', $profile?->emergency_contact_address) }}</textarea>@error('emergency_contact_address')<span class="field-error">{{ $message }}</span>@enderror</label>
+                    @php
+                        $workHistory = old('work_history', $profile?->work_history ?? []);
+                        $workHistory = is_array($workHistory) ? $workHistory : [];
+                    @endphp
+                    @for ($workIndex = 0; $workIndex < 3; $workIndex++)
+                        @php
+                            $work = is_array($workHistory[$workIndex] ?? null) ? $workHistory[$workIndex] : [];
+                        @endphp
+                        <div class="form-field hrd-account-wide">
+                            <span class="form-label">Riwayat kerja {{ $workIndex + 1 }}</span>
+                            <div class="candidate-work-fields">
+                                <input class="form-control" name="work_history[{{ $workIndex }}][company]" value="{{ old('work_history.'.$workIndex.'.company', $work['company'] ?? '') }}" maxlength="160" placeholder="Perusahaan">
+                                <input class="form-control" name="work_history[{{ $workIndex }}][department]" value="{{ old('work_history.'.$workIndex.'.department', $work['department'] ?? '') }}" maxlength="120" placeholder="Bagian/jabatan">
+                                <input class="form-control" name="work_history[{{ $workIndex }}][period]" value="{{ old('work_history.'.$workIndex.'.period', $work['period'] ?? '') }}" maxlength="80" placeholder="Periode kerja">
+                            </div>
+                            @error('work_history.'.$workIndex.'.company')<span class="field-error">{{ $message }}</span>@enderror
+                            @error('work_history.'.$workIndex.'.department')<span class="field-error">{{ $message }}</span>@enderror
+                            @error('work_history.'.$workIndex.'.period')<span class="field-error">{{ $message }}</span>@enderror
+                        </div>
+                    @endfor
+                    @foreach ([
+                        'cv' => ['column' => 'cv_file_path', 'label' => 'CV PDF', 'remove' => 'remove_cv'],
+                        'ktp_document' => ['column' => 'ktp_file_path', 'label' => 'KTP', 'remove' => 'remove_ktp_document'],
+                        'diploma_document' => ['column' => 'diploma_file_path', 'label' => 'Ijazah', 'remove' => 'remove_diploma_document'],
+                        'certificate_document' => ['column' => 'certificate_file_path', 'label' => 'Sertifikat', 'remove' => 'remove_certificate_document'],
+                        'other_document' => ['column' => 'other_file_path', 'label' => 'Berkas lain', 'remove' => 'remove_other_document'],
+                    ] as $input => $file)
+                        <div class="form-field hrd-account-wide">
+                            <label class="form-label">{{ $file['label'] }}{{ $profile?->{$file['column']} ? ' (tersimpan privat)' : '' }}</label>
+                            <input class="form-control file-input" name="{{ $input }}" type="file" accept="{{ $input === 'cv' ? '.pdf,application/pdf' : '.pdf,.jpg,.jpeg,.png,.webp' }}">
+                            @if ($profile?->{$file['column']})
+                                <label class="privacy-consent-check"><input type="checkbox" name="{{ $file['remove'] }}" value="1"><span>Hapus file yang tersimpan (abaikan jika file pengganti diunggah).</span></label>
+                            @endif
+                            @error($input)<span class="field-error">{{ $message }}</span>@enderror
+                        </div>
+                    @endforeach
+                    @if ($profile?->photo_path)
+                        <label class="privacy-consent-check hrd-account-wide"><input type="checkbox" name="remove_photo" value="1"><span>Hapus foto profil saat menyimpan (abaikan jika foto pengganti diunggah).</span></label>
+                    @endif
+                    @endif
                     <div class="form-field"><label class="form-label" for="candidate-edit-password">Kata sandi baru (opsional)</label><div class="password-field"><input class="form-control" id="candidate-edit-password" name="password" type="password" minlength="12" autocomplete="new-password"><button class="password-toggle" type="button" data-password-toggle aria-controls="candidate-edit-password" aria-label="Tampilkan kata sandi" title="Tampilkan kata sandi" aria-pressed="false"><svg class="password-icon-show" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="password-icon-hide" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a15.7 15.7 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.5 7 10 7a10.7 10.7 0 0 0 3-.4"/></svg><span class="visually-hidden" data-password-toggle-label>Tampilkan kata sandi</span></button></div>@error('password')<span class="field-error">{{ $message }}</span>@enderror</div>
                     <div class="form-field"><label class="form-label" for="candidate-edit-password-confirmation">Konfirmasi kata sandi baru</label><div class="password-field"><input class="form-control" id="candidate-edit-password-confirmation" name="password_confirmation" type="password" minlength="12" autocomplete="new-password"><button class="password-toggle" type="button" data-password-toggle aria-controls="candidate-edit-password-confirmation" aria-label="Tampilkan kata sandi" title="Tampilkan kata sandi" aria-pressed="false"><svg class="password-icon-show" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="password-icon-hide" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a15.7 15.7 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.5 7 10 7a10.7 10.7 0 0 0 3-.4"/></svg><span class="visually-hidden" data-password-toggle-label>Tampilkan kata sandi</span></button></div></div>
                 </div>

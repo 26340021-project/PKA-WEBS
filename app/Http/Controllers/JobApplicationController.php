@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Mail\ApplicationSubmitted;
 use App\Models\Application;
+use App\Models\CandidateProfile;
 use App\Models\CareerListing;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
 class JobApplicationController extends Controller
@@ -17,27 +19,36 @@ class JobApplicationController extends Controller
             abort(404);
         }
 
-        $data = $request->validate([
-            'cover_letter' => ['required', 'string', 'min:30', 'max:3000'],
-        ]);
-
         $profile = $request->user()->candidateProfile;
         if (! $profile || ! $profile->cv_file_path) {
             return redirect()->route('profile.edit')
                 ->withErrors(['cv' => 'Lengkapi profil dan unggah CV PDF sebelum mengirim lamaran.']);
         }
 
+        $data = $request->validate([
+            'cover_letter' => ['required', 'string', 'min:30', 'max:3000'],
+            'privacy_consent' => ['accepted'],
+            'privacy_notice_version' => ['required', 'in:'.CandidateProfile::PRIVACY_NOTICE_VERSION],
+        ]);
+
         if ($careerListing->applications()->where('user_id', $request->user()->id)->exists()) {
             return back()->withErrors(['application' => 'Anda sudah melamar posisi ini.']);
         }
 
-        $application = Application::create([
-            'user_id' => $request->user()->id,
-            'career_listing_id' => $careerListing->id,
-            'status' => 'submitted',
-            'cover_letter' => $data['cover_letter'],
-            'resume_path' => $profile->cv_file_path,
-        ]);
+        $application = DB::transaction(function () use ($data, $careerListing, $profile, $request) {
+            $profile->forceFill([
+                'privacy_consent_at' => now(),
+                'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
+            ])->save();
+
+            return Application::create([
+                'user_id' => $request->user()->id,
+                'career_listing_id' => $careerListing->id,
+                'status' => 'submitted',
+                'cover_letter' => $data['cover_letter'],
+                'resume_path' => $profile->cv_file_path,
+            ]);
+        });
 
         Mail::to(config('careers.hrd_email'))->send(new ApplicationSubmitted($application));
 

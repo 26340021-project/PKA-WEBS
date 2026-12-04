@@ -80,6 +80,8 @@ class CareerPortalTest extends TestCase
         ]);
 
         $this->put('/profile', [
+            'privacy_consent' => '1',
+            'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
             'phone' => '+628123456789',
             'location' => 'Semarang',
             'headline' => 'Staf administrasi',
@@ -99,12 +101,31 @@ class CareerPortalTest extends TestCase
         $this->get(route('profile.photo'))->assertOk();
     }
 
+    public function test_candidate_files_use_the_configured_private_storage_disk(): void
+    {
+        Storage::fake('s3');
+        config()->set('filesystems.private', 's3');
+        $candidate = User::factory()->create();
+
+        $this->actingAs($candidate)->put(route('profile.update'), [
+            'privacy_consent' => '1',
+            'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
+            'cv' => UploadedFile::fake()->createWithContent('cv.pdf', '%PDF-1.4 test document'),
+        ])->assertRedirect(route('profile.edit'));
+
+        $profile = $candidate->fresh()->candidateProfile;
+        Storage::disk('s3')->assertExists($profile->cv_file_path);
+        $this->get(route('profile.cv'))->assertOk();
+    }
+
     public function test_candidate_biodata_and_supporting_documents_are_private_and_available_to_hrd(): void
     {
         Storage::fake('local');
         $candidate = User::factory()->create();
 
         $this->actingAs($candidate)->put(route('profile.update'), [
+            'privacy_consent' => '1',
+            'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
             'birth_place' => 'Semarang',
             'birth_date' => '1995-08-03',
             'nik' => '1234567890123456',
@@ -129,6 +150,8 @@ class CareerPortalTest extends TestCase
         ])->assertRedirect(route('profile.edit'));
 
         $profile = $candidate->fresh()->candidateProfile;
+        $this->assertNotNull($profile->privacy_consent_at);
+        $this->assertSame(CandidateProfile::PRIVACY_NOTICE_VERSION, $profile->privacy_notice_version);
         $this->assertSame('1234567890123456', $profile->nik);
         $this->assertSame('Semarang', $profile->birth_place);
         $this->assertSame([['company' => 'PT Contoh', 'department' => 'Administrasi', 'period' => '2014-2018']], $profile->work_history);
@@ -139,6 +162,8 @@ class CareerPortalTest extends TestCase
         }
 
         $this->from(route('profile.edit'))->put(route('profile.update'), [
+            'privacy_consent' => '1',
+            'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
             'nik' => '123',
             'ktp_document' => UploadedFile::fake()->create('malware.exe', 10, 'application/octet-stream'),
         ])->assertSessionHasErrors(['nik', 'ktp_document']);
@@ -163,6 +188,85 @@ class CareerPortalTest extends TestCase
         $this->actingAs($candidate->fresh())
             ->get(route('hrd.accounts.documents', ['candidate' => $candidate, 'document' => 'ktp']))
             ->assertForbidden();
+
+        $certificatePath = $profile->certificate_file_path;
+        $this->actingAs($candidate->fresh())->put(route('profile.update'), [
+            'privacy_consent' => '1',
+            'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
+            'remove_certificate_document' => '1',
+        ])->assertRedirect(route('profile.edit'));
+        Storage::disk('local')->assertMissing($certificatePath);
+        $this->assertNull($candidate->fresh()->candidateProfile->certificate_file_path);
+    }
+
+    public function test_profile_submission_requires_consent_and_hrd_cannot_read_or_edit_unconsented_private_data(): void
+    {
+        Storage::fake('local');
+        $candidate = User::factory()->create();
+
+        $this->actingAs($candidate)->put(route('profile.update'), [
+            'nik' => '1234567890123456',
+        ])->assertSessionHasErrors(['privacy_consent', 'privacy_notice_version']);
+        $this->assertDatabaseMissing('candidate_profiles', ['user_id' => $candidate->id]);
+
+        $candidate->candidateProfile()->create([
+            'nik' => '1234567890123456',
+            'birth_place' => 'Semarang',
+            'skills' => ['Excel'],
+            'cv_file_path' => 'candidate-cvs/private-cv.pdf',
+            'ktp_file_path' => 'candidate-documents/private-ktp.pdf',
+        ]);
+        $listing = CareerListing::create($this->listingData());
+        $this->actingAs($candidate)
+            ->postJson(route('jobs.match', $listing))
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'Baca pemberitahuan privasi dan setujui pemrosesan profil sebelum menghitung kecocokan.');
+
+        $hrd = User::factory()->create();
+        $hrd->forceFill(['role' => 'hrd'])->save();
+
+        $this->actingAs($hrd)
+            ->get(route('hrd.accounts.show', $candidate))
+            ->assertOk()
+            ->assertDontSee('1234567890123456')
+            ->assertDontSee('Semarang')
+            ->assertSee('belum ada persetujuan', false);
+        $this->get(route('hrd.accounts.cv', $candidate))->assertForbidden();
+        $this->get(route('hrd.accounts.documents', ['candidate' => $candidate, 'document' => 'ktp']))->assertForbidden();
+        $this->put(route('hrd.accounts.update', $candidate), [
+            'name' => $candidate->name,
+            'email' => $candidate->email,
+            'birth_place' => 'Demak',
+        ])->assertForbidden();
+
+        $this->assertSame('Semarang', $candidate->fresh()->candidateProfile->birth_place);
+    }
+
+    public function test_candidate_profile_edit_preserves_unreadable_ciphertext_until_replaced(): void
+    {
+        $candidate = User::factory()->create();
+        $candidate->candidateProfile()->create(['nik' => '1234567890123456']);
+        $ciphertext = Crypt::encryptString('1234567890123456');
+        $payload = json_decode(base64_decode($ciphertext), true);
+        $payload['mac'] = str_repeat('0', strlen($payload['mac']));
+        $invalidCiphertext = base64_encode(json_encode($payload));
+        DB::table('candidate_profiles')->where('user_id', $candidate->id)->update(['nik' => $invalidCiphertext]);
+
+        $this->actingAs($candidate)
+            ->get(route('profile.edit'))
+            ->assertOk()
+            ->assertSee('Sebagian data terenkripsi tidak dapat dibuka.');
+
+        $this->put(route('profile.update'), [
+            'privacy_consent' => '1',
+            'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
+            'nik' => '',
+        ])->assertRedirect(route('profile.edit'));
+
+        $this->assertSame(
+            $invalidCiphertext,
+            DB::table('candidate_profiles')->where('user_id', $candidate->id)->value('nik'),
+        );
     }
 
     public function test_hrd_candidate_detail_rejects_plaintext_biodata_until_encrypted_migration_runs(): void
@@ -185,7 +289,9 @@ class CareerPortalTest extends TestCase
 
         $this->actingAs($hrd)
             ->get(route('hrd.accounts.show', $candidate))
-            ->assertServerError();
+            ->assertOk()
+            ->assertDontSee('1234567890123456')
+            ->assertSee('belum ada persetujuan', false);
 
         try {
             $candidate->fresh()->candidateProfile->nik;
@@ -201,6 +307,10 @@ class CareerPortalTest extends TestCase
         $this->assertNotSame('1234567890123456', $storedNik);
         $this->assertSame('1234567890123456', Crypt::decryptString($storedNik));
 
+        DB::table('candidate_profiles')->where('user_id', $candidate->id)->update([
+            'privacy_consent_at' => now(),
+            'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
+        ]);
         $this->get(route('hrd.accounts.show', $candidate))
             ->assertOk()
             ->assertSee('1234567890123456')
@@ -306,9 +416,22 @@ class CareerPortalTest extends TestCase
         ]);
         $this->actingAs($user->fresh());
 
-        $payload = ['cover_letter' => 'Saya tertarik dengan posisi ini dan ingin bergabung.'];
+        $this->get(route('privacy.notice'))
+            ->assertOk()
+            ->assertSee('UU No. 27 Tahun 2022')
+            ->assertSee('penghapusan');
+        $this->post(route('jobs.apply', $listing), [
+            'cover_letter' => 'Saya tertarik dengan posisi ini dan ingin bergabung.',
+        ])->assertSessionHasErrors(['privacy_consent', 'privacy_notice_version']);
+
+        $payload = [
+            'cover_letter' => 'Saya tertarik dengan posisi ini dan ingin bergabung.',
+            'privacy_consent' => '1',
+            'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
+        ];
         $this->post(route('jobs.apply', $listing), $payload)->assertRedirect(route('dashboard'));
         $this->assertDatabaseCount('applications', 1);
+        $this->assertNotNull(CandidateProfile::firstOrFail()->privacy_consent_at);
         Mail::assertSent(
             ApplicationSubmitted::class,
             fn (ApplicationSubmitted $mail): bool => $mail->hasTo('putrakusumaagung@gmail.com'),
@@ -316,6 +439,8 @@ class CareerPortalTest extends TestCase
         $originalCv = CandidateProfile::firstOrFail()->cv_file_path;
 
         $this->put(route('profile.update'), [
+            'privacy_consent' => '1',
+            'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
             'skills' => 'Excel',
             'cv' => UploadedFile::fake()->createWithContent('replacement.pdf', '%PDF-1.4 replacement'),
         ])->assertRedirect(route('profile.edit'));
@@ -341,6 +466,8 @@ class CareerPortalTest extends TestCase
         $candidate->candidateProfile()->create([
             'phone' => '+628123456789',
             'cv_file_path' => 'candidate-cvs/cv.pdf',
+            'privacy_consent_at' => now(),
+            'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
         ]);
         $listing = CareerListing::create($this->listingData());
         $application = Application::create([
@@ -486,6 +613,8 @@ class CareerPortalTest extends TestCase
         Storage::fake('local');
         Storage::disk('local')->put('candidate-cvs/private-cv.pdf', '%PDF-1.4 candidate');
         Storage::disk('local')->put('candidate-photos/old-photo.jpg', 'private photo');
+        Storage::disk('local')->put('candidate-documents/old-ktp.pdf', '%PDF-1.4 old KTP');
+        Storage::disk('local')->put('candidate-documents/old-other.pdf', '%PDF-1.4 old document');
 
         $candidate = User::factory()->create();
         $candidate->candidateProfile()->create([
@@ -495,6 +624,18 @@ class CareerPortalTest extends TestCase
             'skills' => ['Excel', 'Administrasi'],
             'cv_file_path' => 'candidate-cvs/private-cv.pdf',
             'photo_path' => 'candidate-photos/old-photo.jpg',
+            'birth_place' => 'Semarang',
+            'birth_date' => '1995-08-03',
+            'nik' => '1234567890123456',
+            'address' => 'Alamat lama',
+            'gender' => 'female',
+            'last_education' => 'SMA',
+            'major' => 'IPA',
+            'graduation_year' => 2013,
+            'ktp_file_path' => 'candidate-documents/old-ktp.pdf',
+            'other_file_path' => 'candidate-documents/old-other.pdf',
+            'privacy_consent_at' => now(),
+            'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
         ]);
         $listing = CareerListing::create($this->listingData());
         $application = Application::create([
@@ -517,6 +658,7 @@ class CareerPortalTest extends TestCase
             ->assertOk()
             ->assertSee($candidate->email)
             ->assertSee('RIWAYAT SELEKSI')
+            ->assertSee('1234567890123456')
             ->assertSee('Unduh CV terbaru')
             ->assertSee('Persyaratan posisi');
         $this->get(route('hrd.accounts.photo', $candidate))->assertOk();
@@ -530,6 +672,18 @@ class CareerPortalTest extends TestCase
             'location' => 'Salatiga',
             'headline' => 'Administrator berpengalaman',
             'skills' => "Excel\nAdministrasi",
+            'birth_place' => 'Demak',
+            'birth_date' => '1996-04-12',
+            'nik' => '3210987654321098',
+            'address' => 'Alamat baru',
+            'gender' => 'female',
+            'last_education' => 'D3',
+            'major' => 'Administrasi',
+            'graduation_year' => '2017',
+            'emergency_contact_name' => 'Budi Pratama',
+            'emergency_contact_phone' => '+628123456789',
+            'ktp_document' => UploadedFile::fake()->createWithContent('new-ktp.pdf', '%PDF-1.4 new KTP'),
+            'remove_other_document' => '1',
             'password' => '',
             'password_confirmation' => '',
             'photo' => UploadedFile::fake()->createWithContent('new-photo.jpg', file_get_contents(public_path('images/pka-logo.jpeg'))),
@@ -538,9 +692,18 @@ class CareerPortalTest extends TestCase
         $candidate->refresh()->load('candidateProfile');
         $this->assertSame('Dina Kandidat', $candidate->name);
         $this->assertSame('Salatiga', $candidate->candidateProfile->location);
+        $this->assertSame('3210987654321098', $candidate->candidateProfile->nik);
+        $this->assertSame('Demak', $candidate->candidateProfile->birth_place);
+        $this->assertSame('Alamat baru', $candidate->candidateProfile->address);
+        $this->assertSame('Administrasi', $candidate->candidateProfile->major);
+        $this->assertNotSame('candidate-documents/old-ktp.pdf', $candidate->candidateProfile->ktp_file_path);
+        $this->assertNull($candidate->candidateProfile->other_file_path);
         $this->assertNotSame('candidate-photos/old-photo.jpg', $candidate->candidateProfile->photo_path);
         Storage::disk('local')->assertExists($candidate->candidateProfile->photo_path);
+        Storage::disk('local')->assertExists($candidate->candidateProfile->ktp_file_path);
         Storage::disk('local')->assertMissing('candidate-photos/old-photo.jpg');
+        Storage::disk('local')->assertMissing('candidate-documents/old-ktp.pdf');
+        Storage::disk('local')->assertMissing('candidate-documents/old-other.pdf');
 
         $this->put(route('hrd.accounts.status', $candidate), ['is_active' => '0'])
             ->assertRedirect(route('hrd.accounts.show', $candidate));
@@ -560,15 +723,13 @@ class CareerPortalTest extends TestCase
         $this->post(route('hrd.accounts.store'), [
             'name' => 'Rani Kandidat',
             'email' => 'rani.candidate@example.com',
-            'phone' => '+628999888777',
-            'location' => 'Semarang',
             'password' => 'Candidate!Password123',
             'password_confirmation' => 'Candidate!Password123',
         ])->assertRedirect();
         $newCandidate = User::where('email', 'rani.candidate@example.com')->firstOrFail();
         $this->assertSame('candidate', $newCandidate->role);
         $this->assertTrue($newCandidate->is_active);
-        $this->assertSame('+628999888777', $newCandidate->candidateProfile->phone);
+        $this->assertNull($newCandidate->candidateProfile);
     }
 
     public function test_candidate_cannot_open_hrd_panel_or_message_another_candidates_application(): void
@@ -690,6 +851,8 @@ class CareerPortalTest extends TestCase
         $listing = CareerListing::create($this->listingData());
         $user->candidateProfile()->create([
             'skills' => ['  microsoft   excel  ', 'Komunikasi'],
+            'privacy_consent_at' => now(),
+            'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
         ]);
 
         $this->actingAs($user)

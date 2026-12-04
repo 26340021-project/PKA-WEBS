@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CandidateProfile;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use RuntimeException;
@@ -12,15 +15,27 @@ class CandidateProfileController extends Controller
 {
     public function edit(Request $request): View
     {
-        $profile = $request->user()->candidateProfile;
+        $storedProfile = $request->user()->candidateProfile;
+        $profile = $storedProfile ? clone $storedProfile : null;
+        $unreadableSensitiveFields = [];
+        foreach ($this->encryptedFields() as $field) {
+            try {
+                $profile?->getAttribute($field);
+            } catch (DecryptException) {
+                $profile->setAttribute($field, null);
+                $unreadableSensitiveFields[] = $field;
+            }
+        }
 
-        return view('candidate.profile', compact('profile'));
+        return view('candidate.profile', compact('profile', 'unreadableSensitiveFields'));
     }
 
     public function update(Request $request): RedirectResponse
     {
         $user = $request->user();
         $data = $request->validate([
+            'privacy_consent' => ['accepted'],
+            'privacy_notice_version' => ['required', 'in:'.CandidateProfile::PRIVACY_NOTICE_VERSION],
             'phone' => ['nullable', 'string', 'max:32'],
             'location' => ['nullable', 'string', 'max:120'],
             'headline' => ['nullable', 'string', 'max:140'],
@@ -37,6 +52,7 @@ class CandidateProfileController extends Controller
             'major' => ['nullable', 'string', 'max:160'],
             'graduation_year' => ['nullable', 'integer', 'min:1950', 'max:'.now()->year],
             'work_history' => ['nullable', 'array', 'max:3'],
+            'work_history.*' => ['array:company,department,period'],
             'work_history.*.company' => ['nullable', 'string', 'max:160'],
             'work_history.*.department' => ['nullable', 'string', 'max:120'],
             'work_history.*.period' => ['nullable', 'string', 'max:80'],
@@ -50,12 +66,41 @@ class CandidateProfileController extends Controller
             'diploma_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
             'certificate_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
             'other_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
+            'remove_cv' => ['sometimes', 'boolean'],
+            'remove_photo' => ['sometimes', 'boolean'],
+            'remove_ktp_document' => ['sometimes', 'boolean'],
+            'remove_diploma_document' => ['sometimes', 'boolean'],
+            'remove_certificate_document' => ['sometimes', 'boolean'],
+            'remove_other_document' => ['sometimes', 'boolean'],
         ]);
 
         $profile = $user->candidateProfile;
+        $unreadableSensitiveFields = [];
+        foreach ($this->encryptedFields() as $field) {
+            if (! filled($profile?->getRawOriginal($field))) {
+                continue;
+            }
+            try {
+                $profile->getAttribute($field);
+            } catch (DecryptException) {
+                $unreadableSensitiveFields[] = $field;
+                if (! filled($data[$field] ?? null)) {
+                    unset($data[$field]);
+                }
+            }
+        }
+        if ($unreadableSensitiveFields) {
+            Log::warning('Candidate profile update preserved unreadable encrypted fields', [
+                'candidate_user_id' => $user->id,
+                'fields' => $unreadableSensitiveFields,
+            ]);
+        }
+
         $previousCv = $profile?->cv_file_path;
         $previousPhoto = $profile?->photo_path;
         $skills = preg_split('/[\r\n,;]+/', $data['skills'] ?? '') ?: [];
+        $hasSkills = array_key_exists('skills', $data);
+        $hasWorkHistory = array_key_exists('work_history', $data);
         $skills = array_values(array_unique(array_filter(array_map('trim', $skills))));
         $workHistory = array_map(
             fn (array $entry) => array_map(static fn ($value) => is_string($value) ? trim($value) : $value, $entry),
@@ -66,6 +111,8 @@ class CandidateProfileController extends Controller
             fn (array $entry) => count(array_filter($entry, fn ($value) => filled($value))) > 0,
         ));
         unset(
+            $data['privacy_consent'],
+            $data['privacy_notice_version'],
             $data['skills'],
             $data['work_history'],
             $data['cv'],
@@ -74,16 +121,28 @@ class CandidateProfileController extends Controller
             $data['diploma_document'],
             $data['certificate_document'],
             $data['other_document'],
+            $data['remove_cv'],
+            $data['remove_photo'],
+            $data['remove_ktp_document'],
+            $data['remove_diploma_document'],
+            $data['remove_certificate_document'],
+            $data['remove_other_document'],
         );
 
         $attributes = [
             ...$data,
-            'skills' => $skills,
-            'work_history' => $workHistory,
+            'privacy_consent_at' => now(),
+            'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
         ];
+        if ($hasSkills) {
+            $attributes['skills'] = $skills;
+        }
+        if ($hasWorkHistory) {
+            $attributes['work_history'] = $workHistory;
+        }
 
         if ($request->hasFile('cv')) {
-            $cvPath = $request->file('cv')->store('candidate-cvs', 'local');
+            $cvPath = $request->file('cv')->store('candidate-cvs', config('filesystems.private'));
             if (! $cvPath) {
                 throw new RuntimeException('CV could not be stored on the private disk.');
             }
@@ -91,7 +150,7 @@ class CandidateProfileController extends Controller
         }
 
         if ($request->hasFile('photo')) {
-            $photoPath = $request->file('photo')->store('candidate-photos', 'local');
+            $photoPath = $request->file('photo')->store('candidate-photos', config('filesystems.private'));
             if (! $photoPath) {
                 throw new RuntimeException('Candidate photo could not be stored on the private disk.');
             }
@@ -109,7 +168,7 @@ class CandidateProfileController extends Controller
                 continue;
             }
 
-            $path = $request->file($input)->store('candidate-documents', 'local');
+            $path = $request->file($input)->store('candidate-documents', config('filesystems.private'));
             if (! $path) {
                 throw new RuntimeException('Candidate document could not be stored on the private disk.');
             }
@@ -118,19 +177,42 @@ class CandidateProfileController extends Controller
             $attributes[$column] = $path;
         }
 
+        foreach ([
+            'remove_cv' => ['input' => 'cv', 'column' => 'cv_file_path'],
+            'remove_photo' => ['input' => 'photo', 'column' => 'photo_path'],
+            'remove_ktp_document' => ['input' => 'ktp_document', 'column' => 'ktp_file_path'],
+            'remove_diploma_document' => ['input' => 'diploma_document', 'column' => 'diploma_file_path'],
+            'remove_certificate_document' => ['input' => 'certificate_document', 'column' => 'certificate_file_path'],
+            'remove_other_document' => ['input' => 'other_document', 'column' => 'other_file_path'],
+        ] as $removeInput => $file) {
+            if (! $request->boolean($removeInput) || $request->hasFile($file['input'])) {
+                continue;
+            }
+            if (! in_array($file['column'], ['cv_file_path', 'photo_path'], true)) {
+                $previousDocumentPaths[] = data_get($profile, $file['column']);
+            }
+            $attributes[$file['column']] = null;
+        }
+
         $profile = $user->candidateProfile()->updateOrCreate([], $attributes);
         $user->setRelation('candidateProfile', $profile);
 
         if ($request->hasFile('photo') && $previousPhoto) {
-            Storage::disk('local')->delete($previousPhoto);
+            Storage::disk(config('filesystems.private'))->delete($previousPhoto);
         }
 
         if ($request->hasFile('cv') && $previousCv && ! $user->applications()->where('resume_path', $previousCv)->exists()) {
-            Storage::disk('local')->delete($previousCv);
+            Storage::disk(config('filesystems.private'))->delete($previousCv);
+        }
+        if ($request->boolean('remove_cv') && ! $request->hasFile('cv') && $previousCv && ! $user->applications()->where('resume_path', $previousCv)->exists()) {
+            Storage::disk(config('filesystems.private'))->delete($previousCv);
+        }
+        if ($request->boolean('remove_photo') && ! $request->hasFile('photo') && $previousPhoto) {
+            Storage::disk(config('filesystems.private'))->delete($previousPhoto);
         }
 
         foreach (array_filter($previousDocumentPaths) as $previousDocumentPath) {
-            Storage::disk('local')->delete($previousDocumentPath);
+            Storage::disk(config('filesystems.private'))->delete($previousDocumentPath);
         }
 
         return redirect()->route('profile.edit')->with('status', 'Profil dan CV berhasil diperbarui.');
@@ -139,21 +221,39 @@ class CandidateProfileController extends Controller
     public function downloadCv(Request $request)
     {
         $path = $request->user()->candidateProfile?->cv_file_path;
-        abort_unless($path && Storage::disk('local')->exists($path), 404);
+        abort_unless($path && Storage::disk(config('filesystems.private'))->exists($path), 404);
 
-        return Storage::disk('local')->download($path, 'CV-'.$request->user()->id.'.pdf', [
+        return Storage::disk(config('filesystems.private'))->download($path, 'CV-'.$request->user()->id.'.pdf', [
+            'Cache-Control' => 'private, no-store',
             'Content-Type' => 'application/pdf',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 
     public function photo(Request $request)
     {
         $path = $request->user()->candidateProfile?->photo_path;
-        abort_unless($path && Storage::disk('local')->exists($path), 404);
+        abort_unless($path && Storage::disk(config('filesystems.private'))->exists($path), 404);
 
-        return Storage::disk('local')->response($path, null, [
+        return Storage::disk(config('filesystems.private'))->response($path, null, [
             'Content-Disposition' => 'inline',
+            'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    private function encryptedFields(): array
+    {
+        return [
+            'birth_place',
+            'birth_date',
+            'nik',
+            'address',
+            'gender',
+            'mother_name',
+            'emergency_contact_name',
+            'emergency_contact_phone',
+            'emergency_contact_address',
+        ];
     }
 }

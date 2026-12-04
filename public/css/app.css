@@ -1116,3 +1116,17 @@ textarea.form-control { min-height: 110px; resize: vertical; line-height: 1.7; }
     .candidate-work-fields { grid-template-columns: minmax(0,1fr); gap: 9px; }
     .hrd-candidate-biodata .hrd-profile-details > div { grid-template-columns: 112px minmax(0,1fr); }
 }
+
+.privacy-consent-notice { margin: 0 0 13px; padding: 18px 20px; border: 1px solid #b8d8f3; border-left: 4px solid #2582c4; border-radius: 9px; color: #17476b; background: #edf7ff; font-size: 11px; line-height: 1.7; }
+.privacy-consent-notice h2 { margin: 0 0 8px; color: #155889; font-size: 15px; }
+.privacy-consent-notice p { margin: 0 0 8px; }
+.privacy-consent-notice a { color: #075fa1; font-weight: 700; text-decoration: underline; }
+.privacy-consent-check { display: flex; align-items: flex-start; gap: 9px; margin-top: 12px; padding-top: 11px; border-top: 1px solid #cfe4f5; font-weight: 700; }
+.privacy-consent-check input { flex: 0 0 auto; margin: 3px 0 0; accent-color: #1675b7; }
+.privacy-policy-page { max-width: 980px; margin: 0 auto; padding: 0 22px 65px; }
+.privacy-policy-card { padding: clamp(24px, 5vw, 48px); border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--muted); line-height: 1.8; }
+.privacy-policy-card h1 { margin: 10px 0 15px; color: var(--ink); font-size: clamp(28px, 5vw, 42px); }
+.privacy-policy-card h2 { margin: 28px 0 7px; color: var(--ink); font-size: 19px; }
+.privacy-policy-card p { margin: 0 0 13px; }
+.privacy-policy-card a { color: #075fa1; font-weight: 700; }
+.privacy-policy-disclaimer { margin-top: 28px !important; padding: 13px; border-left: 3px solid #bd7965; background: #fbf5f0; font-size: 12px; }
