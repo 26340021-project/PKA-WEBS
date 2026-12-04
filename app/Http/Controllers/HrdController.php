@@ -46,7 +46,7 @@ class HrdController extends Controller
             'listings' => $listings->take(5),
             'listingCount' => $listings->count(),
             'applicationCount' => $applicationCount,
-            'activeListingCount' => $listings->where('status', 'published')->count(),
+            'activeListingCount' => CareerListing::published()->count(),
             'pendingCount' => $statusCounts->only(['submitted', 'under_review', 'in_process'])->sum(),
             'acceptedCount' => $statusCounts->get('accepted', 0),
             'statusCounts' => $statusCounts,

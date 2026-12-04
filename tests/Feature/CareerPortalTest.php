@@ -8,8 +8,10 @@ use App\Models\Application;
 use App\Models\CandidateProfile;
 use App\Models\CareerListing;
 use App\Models\User;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -161,6 +163,73 @@ class CareerPortalTest extends TestCase
         $this->actingAs($candidate->fresh())
             ->get(route('hrd.accounts.documents', ['candidate' => $candidate, 'document' => 'ktp']))
             ->assertForbidden();
+    }
+
+    public function test_hrd_candidate_detail_rejects_plaintext_biodata_until_encrypted_migration_runs(): void
+    {
+        $candidate = User::factory()->create();
+        $candidate->candidateProfile()->create();
+        DB::table('candidate_profiles')->where('user_id', $candidate->id)->update([
+            'birth_place' => 'Semarang',
+            'birth_date' => '1995-08-03',
+            'nik' => '1234567890123456',
+            'address' => 'Jl. Contoh No. 10',
+            'gender' => 'female',
+            'mother_name' => 'Siti Aminah',
+            'emergency_contact_name' => 'Budi Pratama',
+            'emergency_contact_phone' => '+628123456789',
+            'emergency_contact_address' => 'Jl. Keluarga No. 5',
+        ]);
+        $hrd = User::factory()->create();
+        $hrd->forceFill(['role' => 'hrd'])->save();
+
+        $this->actingAs($hrd)
+            ->get(route('hrd.accounts.show', $candidate))
+            ->assertServerError();
+
+        try {
+            $candidate->fresh()->candidateProfile->nik;
+            $this->fail('Plaintext data must trigger an encrypted-cast failure.');
+        } catch (DecryptException) {
+            $this->assertTrue(true);
+        }
+
+        $migration = require database_path('migrations/2026_12_04_000001_encrypt_legacy_candidate_biodata.php');
+        $migration->up();
+
+        $storedNik = DB::table('candidate_profiles')->where('user_id', $candidate->id)->value('nik');
+        $this->assertNotSame('1234567890123456', $storedNik);
+        $this->assertSame('1234567890123456', Crypt::decryptString($storedNik));
+
+        $this->get(route('hrd.accounts.show', $candidate))
+            ->assertOk()
+            ->assertSee('1234567890123456')
+            ->assertSee('Siti Aminah')
+            ->assertSee('Jl. Keluarga No. 5');
+    }
+
+    public function test_legacy_biodata_migration_does_not_reencrypt_ciphertext_that_fails_decryption(): void
+    {
+        $candidate = User::factory()->create();
+        $candidate->candidateProfile()->create();
+
+        $ciphertext = Crypt::encryptString('1234567890123456');
+        $payload = json_decode(base64_decode($ciphertext), true);
+        $payload['mac'] = str_repeat('0', strlen($payload['mac']));
+        $invalidCiphertext = base64_encode(json_encode($payload));
+        DB::table('candidate_profiles')->where('user_id', $candidate->id)->update(['nik' => $invalidCiphertext]);
+
+        $migration = require database_path('migrations/2026_12_04_000001_encrypt_legacy_candidate_biodata.php');
+
+        try {
+            $migration->up();
+            $this->fail('Invalid existing ciphertext must fail loudly instead of being re-encrypted.');
+        } catch (DecryptException) {
+            $this->assertSame(
+                $invalidCiphertext,
+                DB::table('candidate_profiles')->where('user_id', $candidate->id)->value('nik'),
+            );
+        }
     }
 
     public function test_candidate_profile_edit_fields_are_available_on_one_page(): void
@@ -343,6 +412,75 @@ class CareerPortalTest extends TestCase
         ]);
 
         $this->get(route('hrd.applications.cv', $application))->assertOk();
+    }
+
+    public function test_hrd_dashboard_excludes_expired_positions_and_listing_and_application_deletes_cascade(): void
+    {
+        $activeListing = CareerListing::create($this->listingData([
+            'status' => 'published',
+            'deadline' => now()->addDay()->toDateString(),
+        ]));
+        CareerListing::create($this->listingData([
+            'slug' => 'posisi-kedaluwarsa',
+            'title' => 'Posisi Kedaluwarsa',
+            'status' => 'published',
+            'deadline' => now()->subDay()->toDateString(),
+        ]));
+        $candidate = User::factory()->create();
+        $application = Application::create([
+            'user_id' => $candidate->id,
+            'career_listing_id' => $activeListing->id,
+            'status' => 'submitted',
+            'cover_letter' => 'Saya tertarik dengan posisi ini.',
+            'resume_path' => 'candidate-cvs/cv.pdf',
+        ]);
+        $hrd = User::factory()->create();
+        $hrd->forceFill(['role' => 'hrd'])->save();
+
+        $this->actingAs($hrd)
+            ->get(route('hrd.dashboard'))
+            ->assertOk()
+            ->assertViewHas('activeListingCount', 1);
+
+        $this->put(route('hrd.listings.update', $activeListing), [
+            ...$this->listingData([
+                'title' => 'Analis Operasional',
+                'status' => 'draft',
+                'deadline' => now()->addDays(10)->toDateString(),
+            ]),
+            'requirements_text' => "Teliti\nKomunikatif",
+            'responsibilities_text' => 'Menyusun laporan',
+            'matching_skills_text' => 'Excel',
+        ])->assertRedirect(route('hrd.listings.index'));
+        $activeListing->refresh();
+        $this->assertSame('analis-operasional', $activeListing->slug);
+        $this->assertSame(['Teliti', 'Komunikatif'], $activeListing->requirements);
+
+        $message = $application->messages()->create([
+            'sender_id' => $hrd->id,
+            'body' => 'Pesan internal.',
+        ]);
+        $this->delete(route('hrd.applications.destroy', $application))
+            ->assertRedirect(route('hrd.applications.index'));
+        $this->assertDatabaseMissing('applications', ['id' => $application->id]);
+        $this->assertDatabaseMissing('application_messages', ['id' => $message->id]);
+
+        $secondApplication = Application::create([
+            'user_id' => $candidate->id,
+            'career_listing_id' => $activeListing->id,
+            'status' => 'submitted',
+            'cover_letter' => 'Saya tertarik dengan posisi ini.',
+            'resume_path' => 'candidate-cvs/cv.pdf',
+        ]);
+        $secondMessage = $secondApplication->messages()->create([
+            'sender_id' => $hrd->id,
+            'body' => 'Pesan lain.',
+        ]);
+        $this->delete(route('hrd.listings.destroy', $activeListing))
+            ->assertRedirect(route('hrd.listings.index'));
+        $this->assertDatabaseMissing('career_listings', ['id' => $activeListing->id]);
+        $this->assertDatabaseMissing('applications', ['id' => $secondApplication->id]);
+        $this->assertDatabaseMissing('application_messages', ['id' => $secondMessage->id]);
     }
 
     public function test_hrd_can_manage_candidate_profiles_and_deactivate_accounts_without_losing_history(): void
