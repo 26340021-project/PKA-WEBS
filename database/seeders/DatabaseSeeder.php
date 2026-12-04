@@ -15,6 +15,12 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        if (filter_var(env('IMPORT_DB_DUMP', false), FILTER_VALIDATE_BOOLEAN)) {
+            $this->call(ImportDumpSeeder::class);
+
+            return;
+        }
+
         $listings = [
             [
                 'slug' => 'staff-administrasi-demo',
