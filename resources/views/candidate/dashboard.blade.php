@@ -25,9 +25,53 @@
                 @endforeach
             </div>
         @endif
+        <section class="candidate-profile-card candidate-panel" aria-labelledby="candidate-profile-card-title">
+            <div class="candidate-profile-card-main">
+                @if ($hasStoredPhoto)
+                    <img class="candidate-dashboard-photo" src="{{ route('profile.photo') }}" alt="Foto {{ $user->name }}">
+                @else
+                    <span class="candidate-dashboard-photo candidate-dashboard-initial" aria-hidden="true">{{ str($user->name)->substr(0, 1)->upper() }}</span>
+                @endif
+                <div class="candidate-profile-card-identity">
+                    <span class="section-kicker">PROFIL SAYA</span>
+                    <h2 id="candidate-profile-card-title">{{ $user->name }}</h2>
+                    <p>{{ $profile?->headline ?: 'Pelamar' }}</p>
+                </div>
+                <span @class(['candidate-profile-state', 'is-complete' => $isProfileComplete])>
+                    {{ $isProfileComplete ? '✓ Profil lengkap' : 'Profil '.$profileCompletionPercent.'%' }}
+                </span>
+            </div>
+            <div class="candidate-profile-card-details">
+                <div><span>Email</span><strong>{{ $user->email }}</strong></div>
+                <div><span>Nomor telepon</span><strong>{{ $profile?->phone ?: 'Belum diisi' }}</strong></div>
+                <div><span>Domisili</span><strong>{{ $profile?->location ?: 'Belum diisi' }}</strong></div>
+                <div><span>Pendidikan terakhir</span><strong>{{ $profile?->last_education ?: 'Belum diisi' }}</strong></div>
+                <div class="candidate-profile-card-cv">
+                    <span>Dokumen CV</span>
+                    @if ($hasStoredCv)
+                        <strong><a href="{{ route('profile.cv') }}">CV tersimpan · Lihat CV ↗</a></strong>
+                    @else
+                        <strong>Belum diunggah</strong>
+                    @endif
+                </div>
+            </div>
+            @if ($isProfileComplete)
+                <div class="candidate-profile-complete" role="status"><span aria-hidden="true">✓</span><p>Data profilmu sudah lengkap. Kamu siap melamar posisi yang sesuai.</p></div>
+            @else
+                <div class="candidate-profile-completion">
+                    <div class="candidate-completion-heading">
+                        <div><strong>Lengkapi profilmu</strong><span>Tambahkan informasi berikut agar tim rekrutmen mengenalmu lebih baik.</span></div>
+                        <span>{{ $profileCompletionPercent }}%</span>
+                    </div>
+                    <div class="candidate-completion-track" role="progressbar" aria-label="Kelengkapan profil" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $profileCompletionPercent }}"><span style="width: {{ $profileCompletionPercent }}%"></span></div>
+                    <p class="candidate-completion-missing">{{ implode(' · ', array_column($missingProfileItems, 'label')) }}</p>
+                    <a class="button button-outline button-small" href="{{ route('profile.edit') }}">Lengkapi profil <span aria-hidden="true">↗</span></a>
+                </div>
+            @endif
+        </section>
         <section class="dashboard-stats candidate-stats">
             <article class="stat-card candidate-stat-card"><span class="stat-icon">↗</span><span class="stat-label">TOTAL LAMARAN</span><strong>{{ $applications->total() }}</strong><small>posisi yang kamu lamar</small></article>
-            <article class="stat-card candidate-stat-card"><span class="stat-icon">◈</span><span class="stat-label">PROFIL KANDIDAT</span><strong>{{ $user->candidateProfile ? 'Aktif' : 'Belum' }}</strong><small>{{ $user->candidateProfile?->cv_file_path ? 'CV sudah tersimpan' : 'Tambahkan CV untuk melamar' }}</small></article>
+            <article class="stat-card candidate-stat-card"><span class="stat-icon">◈</span><span class="stat-label">PROFIL KANDIDAT</span><strong>{{ $user->candidateProfile ? 'Aktif' : 'Belum' }}</strong><small>{{ $hasStoredCv ? 'CV sudah tersimpan' : 'Tambahkan CV untuk melamar' }}</small></article>
             <article class="stat-card stat-card-accent candidate-stat-card"><span class="stat-icon">✳</span><span class="stat-label">LANGKAH BERIKUTNYA</span><strong>Jelajahi</strong><small>temukan posisi yang sesuai</small><a href="{{ route('home') }}">Lihat lowongan ↗</a></article>
         </section>
         @if ($recommendations->isNotEmpty())
@@ -62,7 +106,7 @@
                 <div class="empty-state empty-dashboard candidate-empty">
                     <span class="empty-icon" aria-hidden="true">✳</span>
                     <h3>Belum ada lamaran, {{ str($user->name)->before(' ') }}.</h3>
-                    <p>Lengkapi profilmu, lalu temukan posisi yang sesuai.</p>
+                    <p>Jelajahi lowongan yang sesuai dengan minat dan pengalamanmu.</p>
                     <a class="button button-primary" href="{{ route('home') }}">Jelajahi posisi <span aria-hidden="true">↗</span></a>
                 </div>
             @else

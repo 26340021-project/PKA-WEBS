@@ -5,7 +5,7 @@
         <div class="breadcrumb"><a href="{{ route('dashboard') }}">Dashboard</a><span>/</span><span>Profil kandidat</span></div>
         <section class="profile-page-heading candidate-profile-heading">
             <div class="candidate-profile-heading-copy"><span class="section-kicker">PROFIL KANDIDAT</span><h1>Ceritakan tentang dirimu<span class="heading-dot">.</span></h1><p>Informasi ini membantu tim rekrutmen mengenal pengalaman dan keahlianmu.</p></div>
-            @if ($profile?->photo_path)
+            @if ($storedFiles['photo'])
                 <img class="profile-avatar candidate-profile-avatar" src="{{ route('profile.photo') }}" alt="Foto profil {{ auth()->user()->name }}">
             @else
                 <div class="profile-avatar candidate-profile-avatar">{{ str(auth()->user()->name)->substr(0, 1)->upper() }}</div>
@@ -49,7 +49,7 @@
                     <div class="form-field"><label class="form-label" for="nik">No. NIK / KTP</label><input class="form-control" id="nik" name="nik" inputmode="numeric" maxlength="16" value="{{ old('nik', $profile?->nik) }}" placeholder="16 digit NIK"><span class="form-hint">NIK dienkripsi saat disimpan.</span>@error('nik')<span class="field-error">{{ $message }}</span>@enderror</div>
                     <div class="form-field"><label class="form-label" for="gender">Jenis kelamin</label><select class="form-control" id="gender" name="gender"><option value="">Pilih jenis kelamin</option><option value="male" @selected(old('gender', $profile?->gender) === 'male')>Laki-laki</option><option value="female" @selected(old('gender', $profile?->gender) === 'female')>Perempuan</option><option value="undisclosed" @selected(old('gender', $profile?->gender) === 'undisclosed')>Tidak ingin menyebutkan</option></select>@error('gender')<span class="field-error">{{ $message }}</span>@enderror</div>
                     <div class="form-field form-field-wide"><label class="form-label" for="address">Alamat lengkap</label><textarea class="form-control" id="address" name="address" rows="3" maxlength="1000" autocomplete="street-address">{{ old('address', $profile?->address) }}</textarea>@error('address')<span class="field-error">{{ $message }}</span>@enderror</div>
-                    <div class="form-field form-field-wide"><label class="form-label" for="photo">Foto profil (opsional)</label><input class="form-control file-input" id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp"><span class="form-hint">JPG, PNG, atau WebP. Maksimal 3 MB; foto hanya terlihat di portal saat masuk.</span>@if ($profile?->photo_path)<label class="privacy-consent-check"><input type="checkbox" name="remove_photo" value="1"><span>Hapus foto profil (diabaikan jika foto pengganti diunggah).</span></label>@endif @error('photo')<span class="field-error">{{ $message }}</span>@enderror</div>
+                    <div class="form-field form-field-wide"><label class="form-label" for="photo">Foto profil (opsional)</label><input class="form-control file-input" id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp"><span class="form-hint">JPG, PNG, atau WebP. Maksimal 3 MB; foto hanya terlihat di portal saat masuk.</span>@if ($profile?->photo_path && ! $storedFiles['photo'])<span class="form-hint">Foto sebelumnya tidak tersedia. Silakan unggah ulang jika masih ingin menggunakannya.</span>@endif @if ($storedFiles['photo'])<label class="privacy-consent-check"><input type="checkbox" name="remove_photo" value="1"><span>Hapus foto profil (diabaikan jika foto pengganti diunggah).</span></label>@endif @error('photo')<span class="field-error">{{ $message }}</span>@enderror</div>
                     <div class="form-field form-field-wide"><label class="form-label" for="headline">Headline profesional</label><input class="form-control" id="headline" name="headline" value="{{ old('headline', $profile?->headline) }}" maxlength="140" placeholder="Contoh: Staf administrasi dengan pengalaman 2 tahun">@error('headline')<span class="field-error">{{ $message }}</span>@enderror</div>
                     <div class="form-field form-field-wide"><label class="form-label" for="summary">Ringkasan diri</label><textarea class="form-control" id="summary" name="summary" rows="4" maxlength="3000" placeholder="Ceritakan pengalaman, minat, dan hal yang ingin kamu capai.">{{ old('summary', $profile?->summary) }}</textarea>@error('summary')<span class="field-error">{{ $message }}</span>@enderror</div>
                 </div>
@@ -101,11 +101,13 @@
                 <div class="form-section-intro"><span class="section-kicker">05 / DOKUMEN</span><h2>CV &amp; berkas pendukung</h2><p>CV, KTP, ijazah, dan berkas pendukung disimpan privat. PDF atau gambar, maksimal 5 MB per berkas.</p></div>
                 <div class="form-fields">
                     <div class="form-field form-field-wide">
-                        @if ($profile?->cv_file_path)
+                        @if ($storedFiles['cv'])
                             <div class="cv-saved"><span class="cv-file-icon">PDF</span><div><strong>CV tersimpan</strong><span>PDF pribadi · <a href="{{ route('profile.cv') }}">Lihat / unduh CV ↗</a></span></div></div>
                             <label class="privacy-consent-check"><input type="checkbox" name="remove_cv" value="1"><span>Hapus CV tersimpan (diabaikan jika CV pengganti diunggah).</span></label>
+                        @elseif ($profile?->cv_file_path)
+                            <span class="form-hint">CV sebelumnya tidak tersedia di penyimpanan. Silakan unggah ulang CV untuk melamar.</span>
                         @endif
-                        <label class="form-label" for="cv">{{ $profile?->cv_file_path ? 'Ganti CV (opsional)' : 'Pilih CV PDF' }}</label>
+                        <label class="form-label" for="cv">{{ $storedFiles['cv'] ? 'Ganti CV (opsional)' : 'Pilih CV PDF' }}</label>
                         <input class="form-control file-input" id="cv" name="cv" type="file" accept="application/pdf,.pdf">
                         <span class="form-hint">Format PDF, ukuran maksimal 5 MB. File tidak ditampilkan secara publik.</span>
                         @error('cv')<span class="field-error">{{ $message }}</span>@enderror
@@ -117,12 +119,16 @@
                         'other_document' => ['column' => 'other_file_path', 'label' => 'Berkas lain'],
                     ] as $input => $document)
                         <div class="form-field form-field-wide candidate-document-field">
-                            <label class="form-label" for="{{ $input }}">{{ $profile?->{$document['column']} ? 'Ganti '.$document['label'].' (opsional)' : 'Unggah '.$document['label'] }}</label>
-                            @if ($profile?->{$document['column']})
+                            <label class="form-label" for="{{ $input }}">{{ $storedFiles[$input] ? 'Ganti '.$document['label'].' (opsional)' : 'Unggah '.$document['label'] }}</label>
+                            @if ($profile?->{$document['column']} && ! $storedFiles[$input])
+                                <span class="form-hint">Berkas sebelumnya tidak tersedia. Silakan unggah ulang jika masih ingin menggunakannya.</span>
+                            @endif
+                            @if ($storedFiles[$input])
                                 <span class="candidate-document-saved">Berkas sebelumnya tersimpan privat. Unggah file baru jika ingin menggantinya.</span>
                                 <label class="privacy-consent-check"><input type="checkbox" name="{{ 'remove_'.$input }}" value="1"><span>Hapus {{ $document['label'] }} tersimpan (diabaikan jika file pengganti diunggah).</span></label>
                             @endif
                             <input class="form-control file-input" id="{{ $input }}" name="{{ $input }}" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp">
+                            <span class="form-hint">Format PDF, JPG, PNG, atau WebP. Maksimal 5 MB per berkas; file disimpan privat.</span>
                             @error($input)<span class="field-error">{{ $message }}</span>@enderror
                         </div>
                     @endforeach

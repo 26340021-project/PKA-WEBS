@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 
 class JobApplicationController extends Controller
 {
@@ -20,9 +21,10 @@ class JobApplicationController extends Controller
         }
 
         $profile = $request->user()->candidateProfile;
-        if (! $profile || ! $profile->cv_file_path) {
+        if (! $profile?->cv_file_path
+            || ! Storage::disk(config('filesystems.private'))->exists($profile->cv_file_path)) {
             return redirect()->route('profile.edit')
-                ->withErrors(['cv' => 'Lengkapi profil dan unggah CV PDF sebelum mengirim lamaran.']);
+                ->withErrors(['cv' => 'CV belum tersedia. Silakan unggah kembali CV PDF sebelum mengirim lamaran.']);
         }
 
         $data = $request->validate([

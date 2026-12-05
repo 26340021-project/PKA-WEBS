@@ -85,6 +85,8 @@ Setelah deploy versi ini ke Railway, set `APP_URL=https://pka-webs-production.up
 
 Unggahan kandidat memakai `PRIVATE_FILESYSTEM_DISK` (default `local`). Untuk menyimpannya melintasi redeploy, pasang Railway Volume di `storage/app/private` dan pastikan service mempunyai akses tulis; atau konfigurasi `PRIVATE_FILESYSTEM_DISK=s3` beserta kredensial bucket privat. Pemeriksa `railway:doctor` memberi peringatan jika disk lokal tidak berada di bawah path volume Railway.
 
+Form profil menerima foto JPG/PNG/WebP hingga 3 MB, CV PDF hingga 5 MB, dan setiap dokumen pendukung PDF/JPG/PNG/WebP hingga 5 MB. Atur batas runtime PHP `upload_max_filesize` minimal `5M`, `post_max_size` minimal `32M`, serta batas request web server (misalnya `client_max_body_size`) minimal `32M`; satu kiriman profil dapat menyertakan beberapa berkas sekaligus. Pastikan juga storage privat dapat ditulis dan tetap tersedia setelah redeploy.
+
 ## Layanan matcher Python
 
 Laravel menggunakan algoritma lokal sebagai fallback. Untuk mengaktifkan FastAPI matcher, jalankan `python -m uvicorn services.matcher.main:app --host 127.0.0.1 --port 8000`, lalu set `MATCHER_URL=http://127.0.0.1:8000` pada `.env` dan jalankan `php artisan config:clear`. Jika layanan tidak tersedia atau tidak merespons, Laravel otomatis memakai pencocokan keahlian lokal.

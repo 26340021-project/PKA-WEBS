@@ -31,8 +31,24 @@ class CandidateProfileController extends Controller
 
         $requiresPrivacyConsent = ! $profile?->privacy_consent_at
             || $profile->privacy_notice_version !== CandidateProfile::PRIVACY_NOTICE_VERSION;
+        $storedFiles = [];
+        foreach ([
+            'photo' => 'photo_path',
+            'cv' => 'cv_file_path',
+            'ktp_document' => 'ktp_file_path',
+            'diploma_document' => 'diploma_file_path',
+            'certificate_document' => 'certificate_file_path',
+            'other_document' => 'other_file_path',
+        ] as $input => $column) {
+            $storedFiles[$input] = $this->storedFileExists($profile?->{$column});
+        }
 
-        return view('candidate.profile', compact('profile', 'unreadableSensitiveFields', 'requiresPrivacyConsent'));
+        return view('candidate.profile', compact(
+            'profile',
+            'unreadableSensitiveFields',
+            'requiresPrivacyConsent',
+            'storedFiles',
+        ));
     }
 
     public function acceptPrivacyNotice(Request $request): JsonResponse
@@ -308,5 +324,10 @@ class CandidateProfileController extends Controller
             'emergency_contact_phone',
             'emergency_contact_address',
         ];
+    }
+
+    private function storedFileExists(?string $path): bool
+    {
+        return filled($path) && Storage::disk(config('filesystems.private'))->exists($path);
     }
 }

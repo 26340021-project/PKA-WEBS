@@ -411,6 +411,37 @@ class CareerPortalTest extends TestCase
         $response->assertSee('name="work_history[0][company]"', false);
     }
 
+    public function test_candidate_dashboard_shows_profile_completion_and_hides_missing_data_prompt_when_complete(): void
+    {
+        Storage::fake('local');
+        $candidate = User::factory()->create();
+
+        $this->actingAs($candidate)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('candidate-profile-card', false)
+            ->assertSee('Lengkapi profilmu')
+            ->assertSee('Nomor telepon');
+
+        Storage::disk('local')->put('candidate-cvs/cv.pdf', '%PDF-1.4 test');
+        $candidate->candidateProfile()->create([
+            'phone' => '+628123456789',
+            'location' => 'Semarang',
+            'headline' => 'Staf administrasi',
+            'summary' => 'Berpengalaman mengelola dokumen.',
+            'last_education' => 'D3 Administrasi',
+            'skills' => ['Administrasi'],
+            'experience' => 'Dua tahun pengalaman.',
+            'cv_file_path' => 'candidate-cvs/cv.pdf',
+        ]);
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Profil lengkap')
+            ->assertSee('D3 Administrasi')
+            ->assertDontSee('Lengkapi profilmu');
+    }
+
     public function test_every_authentication_password_field_has_an_accessible_visibility_toggle(): void
     {
         $this->get(route('login'))
@@ -483,6 +514,31 @@ class CareerPortalTest extends TestCase
             ->assertSessionHasErrors('application');
 
         $this->assertSame(1, Application::count());
+    }
+
+    public function test_candidate_cannot_apply_with_a_cv_path_that_is_missing_from_private_storage(): void
+    {
+        Storage::fake('local');
+        $candidate = User::factory()->create();
+        $candidate->candidateProfile()->create([
+            'cv_file_path' => 'candidate-cvs/missing-cv.pdf',
+        ]);
+        $listing = CareerListing::create($this->listingData());
+
+        $this->actingAs($candidate)
+            ->from(route('jobs.show', $listing))
+            ->post(route('jobs.apply', $listing), [
+                'cover_letter' => 'Saya tertarik dengan posisi ini dan ingin bergabung.',
+                'privacy_consent' => '1',
+                'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
+            ])
+            ->assertRedirect(route('profile.edit'))
+            ->assertSessionHasErrors('cv');
+
+        $this->assertDatabaseCount('applications', 0);
+        $this->get(route('profile.edit'))
+            ->assertOk()
+            ->assertSee('CV sebelumnya tidak tersedia di penyimpanan.');
     }
 
     public function test_hrd_can_manage_listings_update_application_status_and_chat_with_candidates(): void
