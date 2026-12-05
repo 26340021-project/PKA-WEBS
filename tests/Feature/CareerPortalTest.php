@@ -411,6 +411,31 @@ class CareerPortalTest extends TestCase
         $response->assertSee('name="work_history[0][company]"', false);
     }
 
+    public function test_async_candidate_profile_upload_returns_json_success_and_validation_errors(): void
+    {
+        Storage::fake('local');
+        $candidate = User::factory()->create();
+        $headers = ['Accept' => 'application/json'];
+
+        $this->actingAs($candidate)->put(route('profile.update'), [
+            'privacy_consent' => '1',
+            'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
+            'phone' => '+628123456789',
+            'cv' => UploadedFile::fake()->createWithContent('cv.pdf', '%PDF-1.4 test document'),
+        ], $headers)
+            ->assertOk()
+            ->assertJsonPath('message', 'Profil dan berkas berhasil diperbarui.')
+            ->assertJsonPath('redirect', route('profile.edit'));
+
+        Storage::disk('local')->assertExists($candidate->fresh()->candidateProfile->cv_file_path);
+
+        $this->put(route('profile.update'), [
+            'cv' => UploadedFile::fake()->create('invalid.exe', 10, 'application/octet-stream'),
+        ], $headers)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('cv');
+    }
+
     public function test_candidate_dashboard_shows_profile_completion_and_hides_missing_data_prompt_when_complete(): void
     {
         Storage::fake('local');
@@ -440,6 +465,44 @@ class CareerPortalTest extends TestCase
             ->assertSee('Profil lengkap')
             ->assertSee('D3 Administrasi')
             ->assertDontSee('Lengkapi profilmu');
+    }
+
+    public function test_candidate_navigation_pages_are_separate_and_restricted_to_candidates(): void
+    {
+        $candidate = User::factory()->create();
+
+        $this->actingAs($candidate)
+            ->get(route('candidate.applications'))
+            ->assertOk()
+            ->assertSee('Lamaran saya')
+            ->assertSee('Belum ada lamaran');
+
+        $this->get(route('candidate.recommendations'))
+            ->assertOk()
+            ->assertSee('Rekomendasi posisi')
+            ->assertSee('Rekomendasi akan muncul di sini');
+
+        $listing = CareerListing::create($this->listingData());
+        $candidate->applications()->create([
+            'career_listing_id' => $listing->id,
+            'cover_letter' => 'Saya tertarik dengan posisi ini.',
+            'resume_path' => 'candidate-cvs/cv.pdf',
+        ]);
+        $this->get(route('candidate.applications'))
+            ->assertOk()
+            ->assertSee($listing->title)
+            ->assertSee('Pesan dengan HRD');
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee($listing->title)
+            ->assertDontSee('Pesan dengan HRD');
+
+        $hrd = User::factory()->create(['role' => 'hrd']);
+        $this->actingAs($hrd)
+            ->get(route('candidate.applications'))
+            ->assertForbidden();
+        $this->get(route('candidate.recommendations'))
+            ->assertForbidden();
     }
 
     public function test_every_authentication_password_field_has_an_accessible_visibility_toggle(): void

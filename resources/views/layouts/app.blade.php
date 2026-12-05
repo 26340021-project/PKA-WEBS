@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
     <script src="{{ asset('js/app.js') }}?v={{ filemtime(public_path('js/app.js')) }}" defer></script>
 </head>
-<body>
+<body @class(['candidate-app-shell' => auth()->check() && auth()->user()->role === 'candidate'])>
     <div class="page-shell">
         <header class="site-header">
             <a class="brand" href="{{ route('home') }}" aria-label="Beranda karier PT Putra Kusuma Agung">
@@ -83,6 +83,36 @@
            
         </footer>
     </div>
+    @auth
+        @if (auth()->user()->role === 'candidate')
+            <nav class="candidate-bottom-nav" aria-label="Navigasi kandidat">
+                <a @class(['candidate-bottom-nav-item', 'is-active' => request()->routeIs('dashboard')]) href="{{ route('dashboard') }}" @if (request()->routeIs('dashboard')) aria-current="page" @endif>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Beranda</span>
+                </a>
+                <a @class(['candidate-bottom-nav-item', 'is-active' => request()->routeIs('candidate.applications')]) href="{{ route('candidate.applications') }}" @if (request()->routeIs('candidate.applications')) aria-current="page" @endif>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h11a2 2 0 0 1 2 2v14H7a3 3 0 0 1-3-3V6a2 2 0 0 1 2-2h2Zm0 0v13m4-8h5m-5 4h5"/></svg><span>Lamaran</span>
+                </a>
+                <a @class(['candidate-bottom-nav-item', 'is-active' => request()->routeIs('candidate.recommendations')]) href="{{ route('candidate.recommendations') }}" @if (request()->routeIs('candidate.recommendations')) aria-current="page" @endif>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Zm7 12 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg><span>Untukmu</span>
+                </a>
+                <a @class(['candidate-bottom-nav-item', 'is-active' => request()->routeIs('profile.*')]) href="{{ route('profile.edit') }}" @if (request()->routeIs('profile.*')) aria-current="page" @endif>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profil</span>
+                </a>
+            </nav>
+        @endif
+    @endauth
+    @auth
+        @if (auth()->user()->role === 'candidate')
+            <div class="candidate-loading-layer" data-candidate-loading hidden aria-hidden="true">
+                <div class="candidate-loading-card" role="status" aria-live="polite">
+                    <span class="candidate-loading-spinner" aria-hidden="true"></span>
+                    <strong data-candidate-loading-label>Memuat halaman...</strong>
+                    <span class="candidate-loading-caption" data-candidate-loading-caption>Mohon tunggu sebentar</span>
+                    <span class="candidate-loading-progress"><span data-candidate-loading-progress></span></span>
+                </div>
+            </div>
+        @endif
+    @endauth
     @include('partials.faq-chat')
 </body>
 </html>

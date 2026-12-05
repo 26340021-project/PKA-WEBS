@@ -6,6 +6,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 class DashboardController extends Controller
 {
@@ -17,20 +18,21 @@ class DashboardController extends Controller
         if ($request->user()->role === 'employee') {
             return redirect()->route('employee.dashboard');
         }
+        abort_unless($request->user()->role === 'candidate', Response::HTTP_FORBIDDEN);
 
         $user = $request->user()->load('candidateProfile');
         $applications = $request->user()
             ->applications()
             ->with(['careerListing', 'messages.sender'])
             ->latest()
-            ->paginate(5);
+            ->paginate(3);
         $recommendations = $request->user()
             ->jobRecommendations()
             ->whereHas('careerListing', fn ($query) => $query->published())
             ->with('careerListing')
             ->orderByDesc('match_score')
             ->latest('updated_at')
-            ->limit(5)
+            ->limit(3)
             ->get();
         $profile = $user->candidateProfile;
         $hasStoredCv = (bool) ($profile?->cv_file_path
@@ -55,6 +57,10 @@ class DashboardController extends Controller
             (count($profileCompletionItems) - count($missingProfileItems)) / count($profileCompletionItems) * 100,
         );
         $isProfileComplete = $missingProfileItems === [];
+        $applicationCount = $user->applications()->count();
+        $recommendationCount = $user->jobRecommendations()
+            ->whereHas('careerListing', fn ($query) => $query->published())
+            ->count();
 
         return view('candidate.dashboard', compact(
             'user',
@@ -66,6 +72,39 @@ class DashboardController extends Controller
             'isProfileComplete',
             'hasStoredCv',
             'hasStoredPhoto',
+            'applicationCount',
+            'recommendationCount',
         ));
+    }
+
+    public function applications(Request $request): View
+    {
+        $this->ensureCandidate($request);
+        $applications = $request->user()
+            ->applications()
+            ->with(['careerListing', 'messages.sender'])
+            ->latest()
+            ->paginate(8);
+
+        return view('candidate.applications', compact('applications'));
+    }
+
+    public function recommendations(Request $request): View
+    {
+        $this->ensureCandidate($request);
+        $recommendations = $request->user()
+            ->jobRecommendations()
+            ->whereHas('careerListing', fn ($query) => $query->published())
+            ->with('careerListing')
+            ->orderByDesc('match_score')
+            ->latest('updated_at')
+            ->paginate(8);
+
+        return view('candidate.recommendations', compact('recommendations'));
+    }
+
+    private function ensureCandidate(Request $request): void
+    {
+        abort_unless($request->user()->role === 'candidate', Response::HTTP_FORBIDDEN);
     }
 }

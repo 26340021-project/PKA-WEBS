@@ -20,7 +20,7 @@
         @if ($errors->has('cv'))
             <div class="form-alert" role="alert">{{ $errors->first('cv') }}</div>
         @endif
-        <form class="profile-form candidate-profile-form" method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data">
+        <form class="profile-form candidate-profile-form" method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data" data-async-upload>
             @csrf
             @method('PUT')
             @if ($requiresPrivacyConsent)
@@ -136,7 +136,7 @@
                     @endforeach
                 </div>
             </section>
-            <div class="profile-form-actions candidate-profile-actions"><a class="text-link" href="{{ route('dashboard') }}">Kembali ke dashboard</a><button class="button button-primary" type="submit">Simpan profil <span aria-hidden="true">↗</span></button></div>
+            <div class="profile-form-actions candidate-profile-actions"><a class="text-link" href="{{ route('dashboard') }}">Kembali ke dashboard</a><button class="button button-primary" type="submit" data-profile-save-button>Simpan profil <span aria-hidden="true">↗</span></button></div>
         </form>
     </div>
 @endsection

@@ -46,6 +46,8 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'active.account'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/dashboard/lamaran', [DashboardController::class, 'applications'])->name('candidate.applications');
+    Route::get('/dashboard/rekomendasi', [DashboardController::class, 'recommendations'])->name('candidate.recommendations');
     Route::get('/profile', [CandidateProfileController::class, 'edit'])->name('profile.edit');
     Route::post('/profile/privacy-consent', [CandidateProfileController::class, 'acceptPrivacyNotice'])->name('profile.privacy-consent');
     Route::put('/profile', [CandidateProfileController::class, 'update'])->name('profile.update');

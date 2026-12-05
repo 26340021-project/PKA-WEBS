@@ -2,22 +2,10 @@
 
 @section('content')
     <div class="candidate-dashboard">
-        <section class="dashboard-welcome candidate-welcome">
-            <div class="candidate-welcome-copy">
-                <span class="section-kicker">DASHBOARD KANDIDAT</span>
-                <h1>Halo, {{ str($user->name)->before(' ') }}<span class="heading-dot">.</span></h1>
-                <p>Perjalanan berikutnya dimulai dari sini. Pantau progres dan temukan peluangmu.</p>
-                <a class="button button-dark candidate-profile-cta" href="{{ route('profile.edit') }}">Edit profil &amp; CV <span aria-hidden="true">↗</span></a>
-            </div>
-            <div class="candidate-welcome-art" aria-hidden="true">
-                <span class="candidate-art-orbit candidate-art-orbit-one"></span>
-                <span class="candidate-art-orbit candidate-art-orbit-two"></span>
-                <span class="candidate-art-sphere"></span>
-                <span class="candidate-art-tile"></span>
-                <span class="candidate-art-spark candidate-art-spark-one">✳</span>
-                <span class="candidate-art-spark candidate-art-spark-two">✦</span>
-            </div>
-        </section>
+        <header class="candidate-mobile-header">
+            <div><span class="section-kicker">RUANG KARIERMU</span><h1>Halo, {{ str($user->name)->before(' ') }}<span class="heading-dot">.</span></h1><p>Siap melangkah ke peluang berikutnya?</p></div>
+            <a class="candidate-header-search" href="{{ route('home') }}" aria-label="Cari lowongan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></a>
+        </header>
         @if ($errors->any())
             <div class="form-alert" role="alert">
                 @foreach ($errors->all() as $error)
@@ -33,7 +21,7 @@
                     <span class="candidate-dashboard-photo candidate-dashboard-initial" aria-hidden="true">{{ str($user->name)->substr(0, 1)->upper() }}</span>
                 @endif
                 <div class="candidate-profile-card-identity">
-                    <span class="section-kicker">PROFIL SAYA</span>
+                    <span class="candidate-profile-eyebrow">PROFIL SAYA</span>
                     <h2 id="candidate-profile-card-title">{{ $user->name }}</h2>
                     <p>{{ $profile?->headline ?: 'Pelamar' }}</p>
                 </div>
@@ -42,12 +30,10 @@
                 </span>
             </div>
             <div class="candidate-profile-card-details">
-                <div><span>Email</span><strong>{{ $user->email }}</strong></div>
-                <div><span>Nomor telepon</span><strong>{{ $profile?->phone ?: 'Belum diisi' }}</strong></div>
-                <div><span>Domisili</span><strong>{{ $profile?->location ?: 'Belum diisi' }}</strong></div>
-                <div><span>Pendidikan terakhir</span><strong>{{ $profile?->last_education ?: 'Belum diisi' }}</strong></div>
+                <div><span>DOMISILI</span><strong>{{ $profile?->location ?: 'Lengkapi profil' }}</strong></div>
+                <div><span>PENDIDIKAN</span><strong>{{ $profile?->last_education ?: 'Lengkapi profil' }}</strong></div>
                 <div class="candidate-profile-card-cv">
-                    <span>Dokumen CV</span>
+                    <span>CV</span>
                     @if ($hasStoredCv)
                         <strong><a href="{{ route('profile.cv') }}" target="_blank" rel="noopener">CV tersimpan · Lihat / cetak ↗</a></strong>
                     @else
@@ -56,51 +42,43 @@
                 </div>
             </div>
             @if ($isProfileComplete)
-                <div class="candidate-profile-complete" role="status"><span aria-hidden="true">✓</span><p>Data profilmu sudah lengkap. Kamu siap melamar posisi yang sesuai.</p></div>
+                <div class="candidate-profile-complete" role="status"><span aria-hidden="true">✓</span><p>Profil lengkap. Kamu siap melamar posisi yang sesuai.</p></div>
             @else
                 <div class="candidate-profile-completion">
                     <div class="candidate-completion-heading">
-                        <div><strong>Lengkapi profilmu</strong><span>Tambahkan informasi berikut agar tim rekrutmen mengenalmu lebih baik.</span></div>
-                        <span>{{ $profileCompletionPercent }}%</span>
+                        <div><strong>Lengkapi profilmu</strong><span>{{ count($missingProfileItems) }} informasi lagi untuk memperkuat lamaranmu.</span></div>
+                        <span>{{ $profileCompletionPercent }}<small>%</small></span>
                     </div>
                     <div class="candidate-completion-track" role="progressbar" aria-label="Kelengkapan profil" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $profileCompletionPercent }}"><span style="width: {{ $profileCompletionPercent }}%"></span></div>
-                    <p class="candidate-completion-missing">{{ implode(' · ', array_column($missingProfileItems, 'label')) }}</p>
-                    <a class="button button-outline button-small" href="{{ route('profile.edit') }}">Lengkapi profil <span aria-hidden="true">↗</span></a>
+                    <div class="candidate-progress-footer"><p class="candidate-completion-missing">Berikutnya: {{ implode(' · ', array_slice(array_column($missingProfileItems, 'label'), 0, 3)) }}</p><a href="{{ route('profile.edit') }}">Lanjutkan <span aria-hidden="true">→</span></a></div>
                 </div>
             @endif
         </section>
         <section class="dashboard-stats candidate-stats">
-            <article class="stat-card candidate-stat-card"><span class="stat-icon">↗</span><span class="stat-label">TOTAL LAMARAN</span><strong>{{ $applications->total() }}</strong><small>posisi yang kamu lamar</small></article>
-            <article class="stat-card candidate-stat-card"><span class="stat-icon">◈</span><span class="stat-label">PROFIL KANDIDAT</span><strong>{{ $user->candidateProfile ? 'Aktif' : 'Belum' }}</strong><small>{{ $hasStoredCv ? 'CV sudah tersimpan' : 'Tambahkan CV untuk melamar' }}</small></article>
-            <article class="stat-card stat-card-accent candidate-stat-card"><span class="stat-icon">✳</span><span class="stat-label">LANGKAH BERIKUTNYA</span><strong>Jelajahi</strong><small>temukan posisi yang sesuai</small><a href="{{ route('home') }}">Lihat lowongan ↗</a></article>
+            <a class="candidate-stat-tile" href="{{ route('candidate.applications') }}"><span class="candidate-stat-icon is-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h11a2 2 0 0 1 2 2v14H7a3 3 0 0 1-3-3V6a2 2 0 0 1 2-2h2Zm0 0v13m4-8h5m-5 4h5"/></svg></span><span><small>LAMARAN AKTIF</small><strong>{{ $applicationCount }}</strong><em>Lihat semua <b>→</b></em></span></a>
+            <a class="candidate-stat-tile" href="{{ route('candidate.recommendations') }}"><span class="candidate-stat-icon is-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/></svg></span><span><small>REKOMENDASI</small><strong>{{ $recommendationCount }}</strong><em>Posisi cocok <b>→</b></em></span></a>
         </section>
         @if ($recommendations->isNotEmpty())
-            <section class="dashboard-section recommendation-section candidate-panel">
+            <section class="dashboard-section candidate-panel candidate-dashboard-section">
                 <div class="section-heading candidate-section-heading">
-                    <div><span class="section-kicker">REKOMENDASI TERSIMPAN</span><h2>Posisi yang cocok untukmu<span class="heading-dot">.</span></h2></div>
-                    <span class="result-count">Hasil pencocokan keahlian</span>
+                    <div><span class="section-kicker">DIPILIH UNTUKMU</span><h2>Posisi yang cocok untukmu</h2></div>
+                    <a class="text-link" href="{{ route('candidate.recommendations') }}">Semua <span aria-hidden="true">→</span></a>
                 </div>
-                <div class="recommendation-list candidate-recommendations">
-                    @foreach ($recommendations as $recommendation)
-                        <article class="recommendation-card candidate-recommendation">
-                            <div class="candidate-recommendation-copy">
-                                <span class="section-kicker">{{ $recommendation->careerListing->department }} · {{ $recommendation->careerListing->location }}</span>
-                                <h3><a href="{{ route('jobs.show', $recommendation->careerListing) }}">{{ $recommendation->careerListing->title }}</a></h3>
-                                <p>{{ count($recommendation->matched_skills) }} dari {{ $recommendation->required_count }} keahlian cocok · Diperbarui {{ $recommendation->updated_at->translatedFormat('d M Y') }}</p>
-                            </div>
-                            <div class="candidate-match-score">
-                                <strong>{{ $recommendation->match_score }}% cocok</strong>
-                                <span class="candidate-match-track" aria-hidden="true"><span style="width: {{ $recommendation->match_score }}%"></span></span>
-                            </div>
-                        </article>
+                <div class="candidate-dashboard-recommendations">
+                    @foreach ($recommendations->take(2) as $recommendation)
+                        <a class="candidate-dashboard-rec" href="{{ route('jobs.show', $recommendation->careerListing) }}">
+                            <span class="candidate-rec-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/></svg></span>
+                            <span class="candidate-dashboard-rec-copy"><small>{{ $recommendation->careerListing->department }} · {{ $recommendation->careerListing->location }}</small><strong>{{ $recommendation->careerListing->title }}</strong><em>{{ count($recommendation->matched_skills ?? []) }} dari {{ $recommendation->required_count }} keahlian cocok</em></span>
+                            <span class="candidate-dashboard-rec-score">{{ $recommendation->match_score }}% cocok</span>
+                        </a>
                     @endforeach
                 </div>
             </section>
         @endif
-        <section class="dashboard-section candidate-panel">
+        <section class="dashboard-section candidate-panel candidate-dashboard-section">
             <div class="section-heading candidate-section-heading">
-                <div><span class="section-kicker">PROGRES KARIER</span><h2>Lamaranmu<span class="heading-dot">.</span></h2></div>
-                <a class="text-link" href="{{ route('home') }}">Jelajahi lowongan <span aria-hidden="true">↗</span></a>
+                <div><span class="section-kicker">PROGRES KARIER</span><h2>Lamaran terbaru</h2></div>
+                <a class="text-link" href="{{ route('candidate.applications') }}">Lihat semua <span aria-hidden="true">→</span></a>
             </div>
             @if ($applications->isEmpty())
                 <div class="empty-state empty-dashboard candidate-empty">
@@ -110,44 +88,17 @@
                     <a class="button button-primary" href="{{ route('home') }}">Jelajahi posisi <span aria-hidden="true">↗</span></a>
                 </div>
             @else
-                <div class="application-list candidate-applications">
+                <div class="application-list candidate-applications candidate-dashboard-applications">
                     @foreach ($applications as $application)
-                        <article class="application-row candidate-application">
-                            <div class="job-monogram">{{ str($application->careerListing->department)->substr(0, 1)->upper() }}</div>
-                            <div class="application-title candidate-application-title">
-                                <span>{{ $application->careerListing->department }} <span>·</span> {{ $application->careerListing->location }}</span>
-                                <h3><a href="{{ route('jobs.show', $application->careerListing) }}">{{ $application->careerListing->title }}</a></h3>
-                                <small>Dikirim {{ $application->created_at->translatedFormat('d F Y') }}</small>
-                            </div>
-                            <span @class(['status-pill', 'status-review' => $application->status === 'under_review', 'status-shortlisted' => $application->status === 'shortlisted', 'status-rejected' => $application->status === 'rejected'])>
-                                {{ ['submitted' => 'Terkirim', 'under_review' => 'Sedang ditinjau', 'in_process' => 'Sedang diproses', 'shortlisted' => 'Tahap berikutnya', 'accepted' => 'Diterima', 'rejected' => 'Belum sesuai'][$application->status] ?? 'Terkirim' }}
-                            </span>
-                            <div class="application-chat candidate-application-chat">
-                                <strong>Pesan dengan HRD</strong>
-                                <div class="application-chat-messages" aria-live="polite">
-                                    @forelse ($application->messages as $message)
-                                        <p>
-                                            <b>{{ $message->sender_id === auth()->id() ? 'Anda' : 'HRD' }}</b>
-                                            <span>{{ $message->body }}</span>
-                                            <small>{{ $message->created_at->translatedFormat('d M Y, H:i') }}</small>
-                                        </p>
-                                    @empty
-                                        <p class="application-chat-empty">Belum ada pesan. Anda dapat menghubungi HRD melalui formulir ini.</p>
-                                    @endforelse
-                                </div>
-                                <form method="POST" action="{{ route('applications.messages.store', $application) }}">
-                                    @csrf
-                                    <label class="visually-hidden" for="candidate-message-{{ $application->id }}">Pesan untuk HRD</label>
-                                    <textarea class="form-control" id="candidate-message-{{ $application->id }}" name="body" rows="2" maxlength="2000" required placeholder="Tulis pesan untuk HRD..."></textarea>
-                                    <button class="button button-outline button-small" type="submit">Kirim pesan</button>
-                                </form>
-                            </div>
-                            <a class="row-arrow candidate-row-arrow" href="{{ route('jobs.show', $application->careerListing) }}" aria-label="Lihat posisi">↗</a>
-                        </article>
+                        @include('candidate.partials.application-card', ['application' => $application, 'showMessages' => false])
                     @endforeach
                 </div>
-                <div class="pagination-wrap">{{ $applications->links() }}</div>
             @endif
+        </section>
+        <section class="candidate-discover-card">
+            <span class="candidate-discover-icon" aria-hidden="true">✦</span>
+            <div><strong>Temukan langkah berikutnya</strong><p>Jelajahi peluang yang sesuai dengan keahlianmu.</p></div>
+            <a href="{{ route('home') }}" aria-label="Jelajahi lowongan">→</a>
         </section>
     </div>
 @endsection

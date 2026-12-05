@@ -94,6 +94,60 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    const candidateLoading = document.querySelector('[data-candidate-loading]');
+    const loadingLabel = candidateLoading?.querySelector('[data-candidate-loading-label]');
+    const loadingCaption = candidateLoading?.querySelector('[data-candidate-loading-caption]');
+    const loadingProgress = candidateLoading?.querySelector('[data-candidate-loading-progress]');
+    let loadingTimeout;
+
+    const showCandidateLoading = (label, caption = 'Mohon tunggu sebentar') => {
+        if (!candidateLoading) return;
+        if (loadingLabel) loadingLabel.textContent = label;
+        if (loadingCaption) loadingCaption.textContent = caption;
+        if (loadingProgress) {
+            loadingProgress.style.width = '';
+            loadingProgress.parentElement?.classList.remove('has-progress');
+        }
+        candidateLoading.hidden = false;
+        candidateLoading.setAttribute('aria-hidden', 'false');
+        document.body.setAttribute('aria-busy', 'true');
+    };
+
+    const hideCandidateLoading = () => {
+        if (!candidateLoading) return;
+        candidateLoading.hidden = true;
+        candidateLoading.setAttribute('aria-hidden', 'true');
+        document.body.removeAttribute('aria-busy');
+        window.clearTimeout(loadingTimeout);
+    };
+
+    if (document.body.classList.contains('candidate-app-shell')) {
+        document.addEventListener('click', (event) => {
+            if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            const link = event.target.closest('a[href]');
+            if (!link || link.target === '_blank' || link.hasAttribute('download') || link.hasAttribute('data-no-loading')) return;
+
+            const destination = new URL(link.href, window.location.href);
+            if (destination.origin !== window.location.origin || !['http:', 'https:'].includes(destination.protocol)) return;
+            if (destination.pathname === window.location.pathname && destination.search === window.location.search && destination.hash) return;
+            if (destination.pathname === window.location.pathname && destination.search === window.location.search) return;
+
+            showCandidateLoading('Membuka halaman...', 'Menyiapkan informasi untukmu');
+            loadingTimeout = window.setTimeout(hideCandidateLoading, 20000);
+        });
+
+        document.addEventListener('submit', (event) => {
+            const form = event.target;
+            if (!(form instanceof HTMLFormElement) || form.hasAttribute('data-async-upload')) return;
+            if (form.method.toLowerCase() === 'get') return;
+
+            showCandidateLoading('Mengirim permintaan...', 'Menyimpan perubahan dengan aman');
+            loadingTimeout = window.setTimeout(hideCandidateLoading, 20000);
+        });
+
+        window.addEventListener('pageshow', hideCandidateLoading);
+    }
+
     const consentNotice = document.querySelector('[data-privacy-consent-notice]');
     const consentToggle = consentNotice?.querySelector('[data-privacy-consent-toggle]');
     const consentFeedback = consentNotice?.querySelector('[data-privacy-consent-feedback]');
@@ -165,6 +219,112 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    document.querySelectorAll('form[data-async-upload]').forEach((form) => {
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            if (form.dataset.submitting === 'true') return;
+
+            const consentToggle = form.querySelector('[data-privacy-consent-toggle]');
+            if (consentToggle?.disabled) {
+                const feedback = form.querySelector('[data-privacy-consent-feedback]');
+                if (feedback) feedback.textContent = 'Tunggu sampai persetujuan selesai disimpan.';
+                return;
+            }
+
+            const submitButton = form.querySelector('[data-profile-save-button]');
+            const buttonText = submitButton?.textContent;
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+            const xhr = new XMLHttpRequest();
+            const progressContainer = loadingProgress?.parentElement;
+            form.dataset.submitting = 'true';
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.setAttribute('aria-busy', 'true');
+            }
+            showCandidateLoading('Mengunggah dan menyimpan...', 'Menyiapkan berkas');
+
+            xhr.open(form.method.toUpperCase(), form.action);
+            xhr.setRequestHeader('Accept', 'application/json');
+            xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+            if (csrfToken) xhr.setRequestHeader('X-CSRF-TOKEN', csrfToken);
+            xhr.timeout = 120000;
+
+            xhr.upload.addEventListener('progress', (progressEvent) => {
+                if (!progressEvent.lengthComputable || progressEvent.total <= 0) return;
+                const percent = Math.min(100, Math.round((progressEvent.loaded / progressEvent.total) * 100));
+                if (loadingLabel) loadingLabel.textContent = percent >= 100 ? 'Menyimpan profil...' : 'Mengunggah berkas...';
+                if (loadingCaption) loadingCaption.textContent = percent >= 100 ? 'Berkas terkirim, menunggu penyimpanan' : `${percent}% terunggah`;
+                if (loadingProgress && progressContainer) {
+                    progressContainer.classList.add('has-progress');
+                    loadingProgress.style.width = `${percent}%`;
+                }
+            });
+
+            const restoreForm = () => {
+                form.dataset.submitting = 'false';
+                if (submitButton) {
+                    submitButton.disabled = false;
+                    submitButton.removeAttribute('aria-busy');
+                    if (buttonText) submitButton.textContent = buttonText;
+                }
+            };
+
+            const showErrors = (messages) => {
+                let alert = form.querySelector('[data-async-form-errors]');
+                if (!alert) {
+                    alert = document.createElement('div');
+                    alert.className = 'form-alert';
+                    alert.dataset.asyncFormErrors = '';
+                    alert.setAttribute('role', 'alert');
+                    form.prepend(alert);
+                }
+                alert.replaceChildren();
+                messages.forEach((message) => {
+                    const paragraph = document.createElement('p');
+                    paragraph.textContent = message;
+                    alert.append(paragraph);
+                });
+                alert.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            };
+
+            xhr.addEventListener('load', () => {
+                let result = {};
+                try {
+                    result = xhr.responseText ? JSON.parse(xhr.responseText) : {};
+                } catch {
+                    result = {};
+                }
+
+                if (xhr.status >= 200 && xhr.status < 300 && result.message) {
+                    if (loadingLabel) loadingLabel.textContent = 'Profil berhasil disimpan';
+                    if (loadingCaption) loadingCaption.textContent = 'Memuat data terbaru...';
+                    if (loadingProgress) loadingProgress.style.width = '100%';
+                    window.setTimeout(() => window.location.assign(result.redirect || form.action), 450);
+                    return;
+                }
+
+                const validationErrors = Object.values(result.errors || {}).flat();
+                hideCandidateLoading();
+                restoreForm();
+                showErrors(validationErrors.length
+                    ? validationErrors
+                    : [result.message || 'Profil belum dapat disimpan. Periksa koneksi dan coba lagi.']);
+            });
+
+            xhr.addEventListener('error', () => {
+                hideCandidateLoading();
+                restoreForm();
+                showErrors(['Koneksi terputus. Profil belum tersimpan; periksa koneksi lalu coba lagi.']);
+            });
+            xhr.addEventListener('timeout', () => {
+                hideCandidateLoading();
+                restoreForm();
+                showErrors(['Proses penyimpanan terlalu lama. Periksa koneksi sebelum mencoba kembali.']);
+            });
+            xhr.send(new FormData(form));
+        });
+    });
 
     const faqWidget = document.querySelector('[data-faq-widget]');
     if (faqWidget) {

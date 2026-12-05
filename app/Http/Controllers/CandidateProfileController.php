@@ -82,7 +82,7 @@ class CandidateProfileController extends Controller
         ]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(Request $request): JsonResponse|RedirectResponse
     {
         $user = $request->user();
         $profile = $user->candidateProfile;
@@ -284,6 +284,13 @@ class CandidateProfileController extends Controller
 
         foreach (array_filter($previousDocumentPaths) as $previousDocumentPath) {
             Storage::disk(config('filesystems.private'))->delete($previousDocumentPath);
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Profil dan berkas berhasil diperbarui.',
+                'redirect' => route('profile.edit'),
+            ]);
         }
 
         return redirect()->route('profile.edit')->with('status', 'Profil dan CV berhasil diperbarui.');
