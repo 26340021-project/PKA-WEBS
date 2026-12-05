@@ -580,6 +580,32 @@ class CareerPortalTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_candidate_employee_and_hrd_menus_render_the_premium_vector_icons(): void
+    {
+        $candidate = User::factory()->create();
+        $candidateHtml = $this->actingAs($candidate)->get(route('dashboard'))
+            ->assertOk()
+            ->getContent();
+        $this->assertSame(5, substr_count($candidateHtml, 'class="premium-menu-icon"'));
+
+        $employee = User::factory()->create();
+        $employee->forceFill(['role' => 'employee'])->save();
+        $employee->employeeRecord()->create([
+            'job_title' => 'Staf',
+            'started_on' => today()->toDateString(),
+        ]);
+        $employeeHtml = $this->actingAs($employee)->get(route('employee.profile'))
+            ->assertOk()
+            ->getContent();
+        $this->assertSame(5, substr_count($employeeHtml, 'class="premium-menu-icon"'));
+
+        $hrd = User::factory()->create(['role' => 'hrd']);
+        $hrdHtml = $this->actingAs($hrd)->get(route('hrd.dashboard'))
+            ->assertOk()
+            ->getContent();
+        $this->assertSame(8, substr_count($hrdHtml, 'class="premium-hrd-icon"'));
+    }
+
     public function test_every_authentication_password_field_has_an_accessible_visibility_toggle(): void
     {
         $this->get(route('login'))
