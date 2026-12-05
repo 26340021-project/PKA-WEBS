@@ -5,14 +5,14 @@
         <header class="candidate-page-heading">
             <span class="section-kicker">DIPERSONALISASI UNTUKMU</span>
             <h1>Rekomendasi posisi<span class="heading-dot">.</span></h1>
-            <p>Rekomendasi disusun dari kecocokan keahlian pada profil dan persyaratan lowongan.</p>
+            <p>Posisi aktif diurutkan otomatis berdasarkan kecocokan keahlian yang tersimpan di profilmu.</p>
             <a class="candidate-heading-link" href="{{ route('home') }}">Jelajahi semua lowongan <span aria-hidden="true">↗</span></a>
         </header>
         @if ($recommendations->isEmpty())
             <section class="candidate-empty-state">
                 <span class="candidate-empty-icon" aria-hidden="true">✧</span>
                 <h2>Rekomendasi akan muncul di sini</h2>
-                <p>Isi keahlian di profil, lalu gunakan fitur cek kecocokan pada halaman lowongan.</p>
+                <p>Setujui penggunaan data profil dan tambahkan keahlian yang relevan. Rekomendasi akan diperbarui otomatis saat halaman ini dibuka.</p>
                 <a class="button button-primary" href="{{ route('profile.edit') }}">Lengkapi profil <span aria-hidden="true">↗</span></a>
             </section>
         @else

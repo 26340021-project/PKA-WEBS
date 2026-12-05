@@ -18,9 +18,9 @@
             <input id="faq-chat-input" data-faq-input type="text" maxlength="300" autocomplete="off" placeholder="Tulis pertanyaan..." required>
             <button type="submit" aria-label="Kirim pertanyaan">↗</button>
         </form>
-        <p class="faq-chat-note">Jawaban otomatis; untuk pertanyaan khusus, hubungi tim HRD.</p>
+        <p class="faq-chat-note">Jawaban otomatis; untuk pertanyaan khusus, hubungi tim IT Atau HRD.</p>
     </section>
-    <button class="faq-chat-toggle" type="button" data-faq-toggle aria-controls="faq-chat-panel" aria-expanded="false">
-        <span class="faq-chat-toggle-icon" aria-hidden="true">✦</span><span>Bantuan rekrutmen</span>
+    <button class="faq-chat-toggle" type="button" data-faq-toggle aria-controls="faq-chat-panel" aria-expanded="false" aria-label="Bantuan rekrutmen" title="Bantuan rekrutmen">
+        <img src="{{ asset('images/pka-logo.jpeg') }}" alt="">
     </button>
 </div>

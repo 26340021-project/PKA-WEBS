@@ -565,7 +565,8 @@ class CareerPortalTest extends TestCase
         $this->get(route('candidate.applications'))
             ->assertOk()
             ->assertSee($listing->title)
-            ->assertSee('Pesan dengan HRD');
+            ->assertSee('Pesan dengan HRD')
+            ->assertSee('STATUS PROSES');
         $this->get(route('dashboard'))
             ->assertOk()
             ->assertSee($listing->title)
@@ -1141,6 +1142,78 @@ class CareerPortalTest extends TestCase
             ->assertOk()
             ->assertSee('Posisi yang cocok untukmu')
             ->assertSee('67% cocok');
+    }
+
+    public function test_candidate_recommendations_are_generated_and_refreshed_from_profile_skills(): void
+    {
+        $candidate = User::factory()->create();
+        $candidate->candidateProfile()->create([
+            'skills' => ['Administrasi', 'Microsoft Excel'],
+            'privacy_consent_at' => now(),
+            'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
+        ]);
+        $bestMatch = CareerListing::create($this->listingData([
+            'slug' => 'admin-excel',
+            'title' => 'Admin Excel',
+            'matching_skills' => ['Administrasi', 'Microsoft Excel'],
+        ]));
+        $partialMatch = CareerListing::create($this->listingData([
+            'slug' => 'admin-dokumen',
+            'title' => 'Admin Dokumen',
+            'matching_skills' => ['Administrasi', 'Pengelolaan dokumen'],
+        ]));
+        $appliedListing = CareerListing::create($this->listingData([
+            'slug' => 'admin-applied',
+            'title' => 'Admin Sudah Dilamar',
+            'matching_skills' => ['Administrasi'],
+        ]));
+        $candidate->applications()->create([
+            'career_listing_id' => $appliedListing->id,
+            'cover_letter' => 'Saya tertarik dengan posisi ini.',
+            'resume_path' => 'candidate-cvs/cv.pdf',
+        ]);
+
+        $this->actingAs($candidate)
+            ->get(route('candidate.recommendations'))
+            ->assertOk()
+            ->assertSee('Admin Excel')
+            ->assertSee('Admin Dokumen')
+            ->assertDontSee('Admin Sudah Dilamar')
+            ->assertSee('Posisi aktif diurutkan otomatis');
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Admin Excel')
+            ->assertSee('50% cocok');
+
+        $this->assertDatabaseHas('job_recommendations', [
+            'user_id' => $candidate->id,
+            'career_listing_id' => $bestMatch->id,
+            'match_score' => 100,
+        ]);
+        $this->assertDatabaseHas('job_recommendations', [
+            'user_id' => $candidate->id,
+            'career_listing_id' => $partialMatch->id,
+            'match_score' => 50,
+        ]);
+        $this->assertDatabaseMissing('job_recommendations', [
+            'user_id' => $candidate->id,
+            'career_listing_id' => $appliedListing->id,
+        ]);
+
+        $candidate->candidateProfile()->update(['skills' => ['Pengelolaan dokumen']]);
+        $this->get(route('candidate.recommendations'))
+            ->assertOk()
+            ->assertDontSee('Admin Excel')
+            ->assertSee('Admin Dokumen');
+        $this->assertDatabaseMissing('job_recommendations', [
+            'user_id' => $candidate->id,
+            'career_listing_id' => $bestMatch->id,
+        ]);
+        $this->assertDatabaseHas('job_recommendations', [
+            'user_id' => $candidate->id,
+            'career_listing_id' => $partialMatch->id,
+            'match_score' => 50,
+        ]);
     }
 
     public function test_hrd_can_promote_a_consented_candidate_and_manage_private_employee_archives(): void

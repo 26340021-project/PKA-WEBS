@@ -759,27 +759,27 @@ textarea.form-control { min-height: 110px; resize: vertical; line-height: 1.7; }
     .hrd-nav-link:hover, .hrd-primary-action:hover { transform: none; }
 }
 .faq-chat-widget { position: fixed; z-index: 80; right: 22px; bottom: 20px; display: grid; justify-items: end; gap: 10px; }
-.faq-chat-toggle { min-height: 47px; display: inline-flex; align-items: center; gap: 9px; padding: 0 16px; border: 0; border-radius: 25px; color: #fff; background: linear-gradient(100deg, #825ee4, #5e72e4); box-shadow: 0 8px 22px rgba(50,50,93,.25); font-size: 11px; font-weight: 700; }
-.faq-chat-toggle:hover { background: linear-gradient(100deg, #7250d5, #4f62d0); }
-.faq-chat-toggle-icon { width: 25px; height: 25px; display: grid; place-items: center; border-radius: 50%; color: #5e72e4; background: #fff; font-size: 13px; }
-.faq-chat-panel { width: min(360px, calc(100vw - 28px)); height: min(510px, calc(100vh - 105px)); min-height: 340px; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #e8edf5; border-radius: 12px; background: #fff; box-shadow: 0 18px 48px rgba(50,50,93,.2); }
+.faq-chat-toggle { width: 44px; height: 44px; min-height: 44px; display: grid; place-items: center; padding: 4px; border: 1px solid rgba(142,32,45,.2); border-radius: 14px; background: linear-gradient(145deg, #fff, #fff8eb); box-shadow: 0 8px 22px rgba(50,30,20,.2), inset 0 1px #fff; transition: transform .18s ease, box-shadow .18s ease; }
+.faq-chat-toggle:hover { box-shadow: 0 11px 26px rgba(50,30,20,.25), inset 0 1px #fff; transform: translateY(-2px); }
+.faq-chat-toggle img { width: 36px; height: 29px; object-fit: contain; }
+.faq-chat-panel { width: min(360px, calc(100vw - 28px)); height: min(510px, calc(100vh - 105px)); min-height: 340px; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #f0dfd5; border-radius: 12px; background: #fff; box-shadow: 0 18px 48px rgba(50,30,20,.2); }
 .faq-chat-panel[hidden] { display: none; }
-.faq-chat-header { min-height: 61px; display: flex; align-items: center; gap: 10px; padding: 10px 13px; color: #fff; background: linear-gradient(100deg, #825ee4, #5e72e4); }
-.faq-chat-mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; color: #5e72e4; background: #fff; font-size: 10px; font-weight: 800; }
+.faq-chat-header { min-height: 61px; display: flex; align-items: center; gap: 10px; padding: 10px 13px; color: #fff; background: linear-gradient(105deg, #681c27, #8e202d 72%, #a8463d); }
+.faq-chat-mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; color: #8e202d; background: #fff; font-size: 10px; font-weight: 800; }
 .faq-chat-header > span:nth-child(2) { flex: 1; display: grid; gap: 2px; }
 .faq-chat-header strong { font-size: 11px; }
 .faq-chat-header small { color: rgba(255,255,255,.77); font-size: 8px; }
 .faq-chat-close { width: 30px; height: 30px; border: 0; border-radius: 50%; color: #fff; background: rgba(255,255,255,.16); font-size: 19px; line-height: 1; }
 .faq-chat-messages { flex: 1; display: flex; flex-direction: column; gap: 9px; padding: 14px; overflow-y: auto; background: #f7f8fc; }
 .faq-chat-message { max-width: 90%; margin: 0; padding: 10px 12px; border-radius: 10px 10px 10px 3px; color: #525f7f; background: #fff; box-shadow: 0 2px 6px rgba(50,50,93,.05); font-size: 10px; line-height: 1.65; overflow-wrap: anywhere; }
-.faq-chat-message.is-user { align-self: flex-end; border-radius: 10px 10px 3px 10px; color: #fff; background: #5e72e4; }
+.faq-chat-message.is-user { align-self: flex-end; border-radius: 10px 10px 3px 10px; color: #fff; background: #8e202d; }
 .faq-chat-suggestions { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px 3px; }
-.faq-chat-suggestions button { padding: 6px 8px; border: 1px solid #e5e9f2; border-radius: 12px; color: #5e72e4; background: #fff; font-size: 8px; font-weight: 700; }
-.faq-chat-suggestions button:hover { border-color: #5e72e4; background: #f5f6ff; }
+.faq-chat-suggestions button { padding: 6px 8px; border: 1px solid #eee1d5; border-radius: 12px; color: #8e202d; background: #fff; font-size: 8px; font-weight: 700; }
+.faq-chat-suggestions button:hover { border-color: #d6a64e; background: #fff8eb; }
 .faq-chat-form { display: flex; gap: 7px; padding: 9px 12px; }
 .faq-chat-form input { min-width: 0; flex: 1; height: 38px; padding: 0 11px; border: 1px solid #e5e9f2; border-radius: 6px; outline: 0; color: #344767; background: #fff; font-size: 10px; }
-.faq-chat-form input:focus { border-color: #5e72e4; box-shadow: 0 0 0 3px rgba(94,114,228,.1); }
-.faq-chat-form button { width: 38px; height: 38px; border: 0; border-radius: 6px; color: #fff; background: #5e72e4; font-size: 15px; }
+.faq-chat-form input:focus { border-color: #a8463d; box-shadow: 0 0 0 3px rgba(142,32,45,.1); }
+.faq-chat-form button { width: 38px; height: 38px; border: 0; border-radius: 6px; color: #fff; background: #8e202d; font-size: 15px; }
 .faq-chat-note { margin: 0; padding: 0 12px 10px; color: #98a5bb; font-size: 8px; }
 .hrd-page-count { align-self: center; padding: 7px 10px; border: 1px solid #e5e9f2; border-radius: 6px; color: #67748c; background: #fff; font-size: 9px; font-weight: 700; white-space: nowrap; }
 .hrd-account-stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin-bottom: 15px; }
@@ -1000,7 +1000,9 @@ textarea.form-control { min-height: 110px; resize: vertical; line-height: 1.7; }
 .candidate-application-title h3 { overflow: hidden; font-size: 14px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
 .candidate-application-title h3 a:hover { color: var(--green); }
 .candidate-application-title small { font-size: 9px; }
-.candidate-application > .status-pill { grid-area: status; max-width: 176px; padding: 7px 10px; border: 1px solid rgba(120,89,21,.08); border-radius: 99px; text-align: center; }
+.candidate-application-status { grid-area: status; display: grid; justify-items: end; gap: 5px; min-width: 0; }
+.candidate-application-status > small { color: #918a82; font-size: 7px; font-weight: 800; letter-spacing: .1em; }
+.candidate-application-status .status-pill { max-width: 176px; padding: 7px 10px; border: 1px solid rgba(120,89,21,.08); border-radius: 99px; text-align: center; white-space: normal; }
 .candidate-application > .row-arrow { grid-area: arrow; width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid #eee5db; border-radius: 11px; color: var(--green); background: linear-gradient(145deg, #fff, #f8f2e8); box-shadow: 3px 5px 10px rgba(63,32,28,.06), inset 0 1px #fff; font-size: 16px; }
 .candidate-application-chat { grid-area: chat; margin-top: 2px; padding: 15px; border-color: #eee7de; border-radius: 13px; background: linear-gradient(145deg, #faf8f4, #fff); }
 .candidate-application-chat > strong { margin-bottom: 10px; font-family: var(--font-display); font-size: 11px; font-weight: 800; }
@@ -1097,7 +1099,8 @@ textarea.form-control { min-height: 110px; resize: vertical; line-height: 1.7; }
     .candidate-application > .job-monogram { width: 40px; height: 40px; border-radius: 11px; }
     .candidate-application-title h3 { font-size: 12px; }
     .candidate-application-title > span { font-size: 7px; }
-    .candidate-application > .status-pill { justify-self: start; max-width: 100%; }
+    .candidate-application-status { display: flex; align-items: center; justify-content: flex-start; gap: 9px; }
+    .candidate-application-status .status-pill { max-width: 100%; }
     .candidate-application > .row-arrow { width: 33px; height: 33px; }
     .candidate-application-chat { padding: 12px; }
     .candidate-dashboard .candidate-empty { padding: 32px 13px; }
@@ -1373,6 +1376,9 @@ textarea.form-control { min-height: 110px; resize: vertical; line-height: 1.7; }
     .candidate-page-heading { margin-bottom: 13px; padding: 20px 17px; border-radius: 16px; }
     .candidate-page-heading h1 { font-size: clamp(26px, 7vw, 34px); }
     .candidate-page-heading p { font-size: 10px; line-height: 1.6; }
+    .candidate-application-list .candidate-application { grid-template-columns: 42px minmax(0,1fr) 34px; grid-template-areas: "logo title arrow" "status status status" "chat chat chat"; gap: 10px; padding: 13px; }
+    .candidate-application-list .candidate-application-status { justify-items: start; }
+    .candidate-application-list .candidate-application-chat { min-width: 0; }
     .candidate-recommendation-page-card { grid-template-columns: minmax(0,1fr); gap: 13px; padding: 15px; border-radius: 14px; }
     .candidate-rec-score { grid-template-columns: auto minmax(60px,1fr); align-items: center; gap: 10px; justify-items: stretch; }
     .candidate-rec-score > div:first-child { justify-content: flex-start; }
@@ -1400,7 +1406,7 @@ textarea.form-control { min-height: 110px; resize: vertical; line-height: 1.7; }
     .candidate-dashboard-rec .candidate-rec-icon { width: 32px; height: 32px; flex-basis: 32px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .candidate-bottom-nav-item, .candidate-bottom-nav-item svg, .candidate-dashboard-rec, .candidate-stat-tile, .candidate-recommendation-page-card { transition: none; }
+    .faq-chat-toggle, .candidate-bottom-nav-item, .candidate-bottom-nav-item svg, .candidate-dashboard-rec, .candidate-stat-tile, .candidate-recommendation-page-card { transition: none; }
     .candidate-loading-layer { animation: none; }
     .candidate-loading-spinner { animation-duration: 1.8s; }
     .candidate-loading-progress > span { transition: none; }

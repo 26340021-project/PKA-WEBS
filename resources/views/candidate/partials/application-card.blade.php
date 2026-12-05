@@ -5,9 +5,12 @@
         <h3><a href="{{ route('jobs.show', $application->careerListing) }}">{{ $application->careerListing->title }}</a></h3>
         <small>Dikirim {{ $application->created_at->translatedFormat('d F Y') }}</small>
     </div>
-    <span @class(['status-pill', 'status-review' => $application->status === 'under_review', 'status-shortlisted' => $application->status === 'shortlisted', 'status-rejected' => $application->status === 'rejected'])>
-        {{ ['submitted' => 'Terkirim', 'under_review' => 'Sedang ditinjau', 'in_process' => 'Sedang diproses', 'shortlisted' => 'Tahap berikutnya', 'accepted' => 'Diterima', 'rejected' => 'Belum sesuai'][$application->status] ?? 'Terkirim' }}
-    </span>
+    <div class="candidate-application-status">
+        <small>STATUS PROSES</small>
+        <span @class(['status-pill', 'status-review' => $application->status === 'under_review', 'status-shortlisted' => $application->status === 'shortlisted', 'status-rejected' => $application->status === 'rejected'])>
+            {{ ['submitted' => 'Terkirim', 'under_review' => 'Sedang ditinjau', 'in_process' => 'Sedang diproses', 'shortlisted' => 'Tahap berikutnya', 'accepted' => 'Diterima', 'rejected' => 'Belum sesuai'][$application->status] ?? 'Terkirim' }}
+        </span>
+    </div>
     @if ($showMessages ?? true)
     <div class="application-chat candidate-application-chat">
         <strong>Pesan dengan HRD</strong>
