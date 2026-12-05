@@ -580,13 +580,32 @@ class CareerPortalTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_candidate_employee_and_hrd_menus_render_the_premium_vector_icons(): void
+    public function test_candidate_employee_and_hrd_menus_render_local_cc0_3d_icons(): void
     {
+        foreach ([
+            'chart',
+            'file-text',
+            'star',
+            'boy',
+            'clock',
+            'calendar',
+            'folder',
+            'shield',
+            'bag',
+            'chat-bubble',
+            'medal',
+        ] as $icon) {
+            $this->assertFileExists(public_path('images/3d-icons/'.$icon.'.webp'));
+        }
+
         $candidate = User::factory()->create();
         $candidateHtml = $this->actingAs($candidate)->get(route('dashboard'))
             ->assertOk()
             ->getContent();
         $this->assertSame(5, substr_count($candidateHtml, 'class="premium-menu-icon"'));
+        $this->assertStringContainsString('images/3d-icons/chart.webp', $candidateHtml);
+        $this->assertStringContainsString('images/3d-icons/star.webp', $candidateHtml);
+        $this->assertStringNotContainsString('supabase.co', $candidateHtml);
 
         $employee = User::factory()->create();
         $employee->forceFill(['role' => 'employee'])->save();
@@ -604,6 +623,7 @@ class CareerPortalTest extends TestCase
             ->assertOk()
             ->getContent();
         $this->assertSame(8, substr_count($hrdHtml, 'class="premium-hrd-icon"'));
+        $this->assertStringContainsString('images/3d-icons/chat-bubble.webp', $hrdHtml);
     }
 
     public function test_every_authentication_password_field_has_an_accessible_visibility_toggle(): void
