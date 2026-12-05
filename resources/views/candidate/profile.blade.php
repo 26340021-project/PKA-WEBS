@@ -13,7 +13,7 @@
         </section>
         @if ($unreadableSensitiveFields)
             <div class="form-alert" role="alert">
-                Sebagian data terenkripsi tidak dapat dibuka. Data tersebut tidak akan ditimpa saat formulir disimpan; jika masih memiliki nilai yang benar, masukkan ulang pada kolom terkait. Periksa APP_KEY / APP_PREVIOUS_KEYS sebelum melakukan perubahan.
+                Sebagian data profil belum bisa ditampilkan saat ini. Data tersebut tidak akan berubah saat formulir disimpan. Jika ingin memperbaruinya, silakan isi kembali kolom terkait.
             </div>
         @endif
         @if ($errors->has('cv'))
@@ -22,18 +22,21 @@
         <form class="profile-form candidate-profile-form" method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data">
             @csrf
             @method('PUT')
-            <input type="hidden" name="privacy_notice_version" value="{{ \App\Models\CandidateProfile::PRIVACY_NOTICE_VERSION }}">
-            <aside class="privacy-consent-notice" aria-labelledby="privacy-consent-title">
+            @if ($requiresPrivacyConsent)
+            <aside class="privacy-consent-notice" aria-labelledby="privacy-consent-title" data-privacy-consent-notice data-privacy-consent-url="{{ route('profile.privacy-consent') }}">
                 <h2 id="privacy-consent-title">Informasi penggunaan data pribadi</h2>
                 <p>Data profil dan berkas yang kamu kirim dipakai untuk proses rekrutmen PT Putra Kusuma Agung, termasuk penilaian lamaran oleh HRD yang berwenang. Data dapat mencakup identitas, kontak, pendidikan, pengalaman, foto, CV, dokumen, serta kontak darurat pihak ketiga yang kamu cantumkan.</p>
                 <p>Data disimpan selama proses rekrutmen dan ditinjau untuk dihapus atau dianonimkan paling lambat 2 tahun setelah aktivitas rekrutmen terakhir, kecuali perlu disimpan untuk kewajiban hukum atau penyelesaian sengketa. Kamu dapat meminta akses, perbaikan, atau penghapusan dan menarik persetujuan melalui <a href="mailto:{{ config('careers.hrd_email') }}">{{ config('careers.hrd_email') }}</a>. Penarikan tidak membatalkan pemrosesan yang telah dilakukan secara sah.</p>
                 <p>Dasar pemrosesan dapat berbeda menurut tujuan dan ketentuan hukum; persetujuan ini khusus untuk pengiriman serta penggunaan data profil dan dokumen di portal. <a href="{{ route('privacy.notice') }}">Baca pemberitahuan privasi lengkap</a> dan <a href="https://jdih.komdigi.go.id/produk_hukum/view/id/832/t/undangundang+nomor+27+tahun+2022" target="_blank" rel="noopener noreferrer">UU No. 27 Tahun 2022 (JDIH Komdigi)</a>.</p>
                 <label class="privacy-consent-check">
-                    <input type="checkbox" name="privacy_consent" value="1" @checked(old('privacy_consent')) required>
+                    <input type="checkbox" name="privacy_consent" value="1" data-privacy-consent-toggle @checked(old('privacy_consent')) required>
                     <span>Saya telah membaca pemberitahuan dan menyetujui pemrosesan data profil serta dokumen yang saya kirim untuk tujuan rekrutmen. Saya berwenang memberikan kontak darurat yang saya cantumkan.</span>
                 </label>
+                <input type="hidden" name="privacy_notice_version" value="{{ \App\Models\CandidateProfile::PRIVACY_NOTICE_VERSION }}">
+                <p class="privacy-consent-feedback" data-privacy-consent-feedback aria-live="polite"></p>
                 @error('privacy_consent')<span class="field-error">{{ $message }}</span>@enderror
             </aside>
+            @endif
             <section class="profile-form-section candidate-profile-section">
                 <div class="form-section-intro"><span class="section-kicker">01 / BIODATA</span><h2>Data diri karyawan</h2><p>Lengkapi identitas dan informasi kontak yang diperlukan tim rekrutmen.</p></div>
                 <div class="form-fields">

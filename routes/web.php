@@ -45,6 +45,7 @@ Route::middleware(['auth', 'active.account'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/profile', [CandidateProfileController::class, 'edit'])->name('profile.edit');
+    Route::post('/profile/privacy-consent', [CandidateProfileController::class, 'acceptPrivacyNotice'])->name('profile.privacy-consent');
     Route::put('/profile', [CandidateProfileController::class, 'update'])->name('profile.update');
     Route::get('/profile/photo', [CandidateProfileController::class, 'photo'])->name('profile.photo');
     Route::get('/profile/cv', [CandidateProfileController::class, 'downloadCv'])->name('profile.cv');

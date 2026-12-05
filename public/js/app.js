@@ -42,6 +42,78 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    const consentNotice = document.querySelector('[data-privacy-consent-notice]');
+    const consentToggle = consentNotice?.querySelector('[data-privacy-consent-toggle]');
+    const consentFeedback = consentNotice?.querySelector('[data-privacy-consent-feedback]');
+    if (consentNotice && consentToggle && consentFeedback) {
+        const profileForm = consentNotice.closest('form');
+        let consentSaved = false;
+
+        consentToggle.addEventListener('change', async () => {
+            if (!consentToggle.checked || consentToggle.disabled || consentSaved) return;
+
+            const submitButton = profileForm?.querySelector('button[type="submit"]');
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+            const version = profileForm?.querySelector('[name="privacy_notice_version"]')?.value;
+            if (!csrfToken || !version) {
+                consentFeedback.textContent = 'Persetujuan belum dapat disimpan. Muat ulang halaman dan coba lagi.';
+                consentFeedback.classList.add('is-error');
+                consentToggle.checked = false;
+                return;
+            }
+
+            consentToggle.disabled = true;
+            consentToggle.setAttribute('aria-busy', 'true');
+            if (submitButton) submitButton.disabled = true;
+            consentFeedback.classList.remove('is-error');
+            consentFeedback.textContent = 'Menyimpan persetujuan…';
+
+            try {
+                const response = await fetch(consentNotice.dataset.privacyConsentUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                    },
+                    body: JSON.stringify({
+                        privacy_consent: '1',
+                        privacy_notice_version: version,
+                    }),
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.message || 'Persetujuan belum dapat disimpan.');
+
+                const confirmation = document.createElement('p');
+                confirmation.className = 'privacy-consent-success';
+                confirmation.setAttribute('role', 'status');
+                confirmation.textContent = result.message;
+                consentNotice.after(confirmation);
+                consentSaved = true;
+                consentNotice.classList.add('is-consented');
+                window.setTimeout(() => consentNotice.remove(), 400);
+            } catch (error) {
+                consentToggle.disabled = false;
+                consentToggle.checked = false;
+                consentFeedback.classList.add('is-error');
+                consentFeedback.textContent = error instanceof Error
+                    ? error.message
+                    : 'Terjadi kesalahan saat menyimpan persetujuan.';
+            } finally {
+                consentToggle.disabled = false;
+                consentToggle.removeAttribute('aria-busy');
+                if (submitButton) submitButton.disabled = false;
+            }
+        });
+
+        profileForm?.addEventListener('submit', (event) => {
+            if (consentToggle.disabled) {
+                event.preventDefault();
+                consentFeedback.textContent = 'Tunggu sampai persetujuan selesai disimpan.';
+            }
+        });
+    }
+
     const faqWidget = document.querySelector('[data-faq-widget]');
     if (faqWidget) {
         const panel = faqWidget.querySelector('[data-faq-panel]') || document.getElementById('faq-chat-panel');

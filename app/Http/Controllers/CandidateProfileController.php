@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CandidateProfile;
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -28,15 +29,55 @@ class CandidateProfileController extends Controller
             }
         }
 
-        return view('candidate.profile', compact('profile', 'unreadableSensitiveFields'));
+        $requiresPrivacyConsent = ! $profile?->privacy_consent_at
+            || $profile->privacy_notice_version !== CandidateProfile::PRIVACY_NOTICE_VERSION;
+
+        return view('candidate.profile', compact('profile', 'unreadableSensitiveFields', 'requiresPrivacyConsent'));
+    }
+
+    public function acceptPrivacyNotice(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user->role === 'candidate', 403);
+
+        $data = $request->validate([
+            'privacy_consent' => ['accepted'],
+            'privacy_notice_version' => ['required', 'in:'.CandidateProfile::PRIVACY_NOTICE_VERSION],
+        ]);
+        $profile = $user->candidateProfile;
+        $hasCurrentConsent = $profile?->privacy_consent_at
+            && $profile->privacy_notice_version === CandidateProfile::PRIVACY_NOTICE_VERSION;
+
+        if (! $hasCurrentConsent) {
+            $user->candidateProfile()->updateOrCreate([], [
+                'privacy_consent_at' => now(),
+                'privacy_notice_version' => $data['privacy_notice_version'],
+            ]);
+
+            Log::info('Candidate accepted privacy notice', [
+                'candidate_user_id' => $user->id,
+                'privacy_notice_version' => $data['privacy_notice_version'],
+            ]);
+        }
+
+        return response()->json([
+            'consented' => true,
+            'message' => 'Persetujuan privasi berhasil disimpan.',
+        ]);
     }
 
     public function update(Request $request): RedirectResponse
     {
         $user = $request->user();
+        $profile = $user->candidateProfile;
+        $hasCurrentConsent = $profile?->privacy_consent_at
+            && $profile->privacy_notice_version === CandidateProfile::PRIVACY_NOTICE_VERSION;
         $data = $request->validate([
-            'privacy_consent' => ['accepted'],
-            'privacy_notice_version' => ['required', 'in:'.CandidateProfile::PRIVACY_NOTICE_VERSION],
+            'privacy_consent' => [$hasCurrentConsent ? 'sometimes' : 'accepted'],
+            'privacy_notice_version' => [
+                $hasCurrentConsent ? 'sometimes' : 'required',
+                'in:'.CandidateProfile::PRIVACY_NOTICE_VERSION,
+            ],
             'phone' => ['nullable', 'string', 'max:32'],
             'location' => ['nullable', 'string', 'max:120'],
             'headline' => ['nullable', 'string', 'max:140'],
@@ -75,7 +116,6 @@ class CandidateProfileController extends Controller
             'remove_other_document' => ['sometimes', 'boolean'],
         ]);
 
-        $profile = $user->candidateProfile;
         $unreadableSensitiveFields = [];
         foreach ($this->encryptedFields() as $field) {
             if (! filled($profile?->getRawOriginal($field))) {
@@ -130,11 +170,11 @@ class CandidateProfileController extends Controller
             $data['remove_other_document'],
         );
 
-        $attributes = [
-            ...$data,
-            'privacy_consent_at' => now(),
-            'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
-        ];
+        $attributes = $data;
+        if (! $hasCurrentConsent) {
+            $attributes['privacy_consent_at'] = now();
+            $attributes['privacy_notice_version'] = CandidateProfile::PRIVACY_NOTICE_VERSION;
+        }
         if ($hasSkills) {
             $attributes['skills'] = $skills;
         }

@@ -1117,12 +1117,18 @@ textarea.form-control { min-height: 110px; resize: vertical; line-height: 1.7; }
     .hrd-candidate-biodata .hrd-profile-details > div { grid-template-columns: 112px minmax(0,1fr); }
 }
 
-.privacy-consent-notice { margin: 0 0 13px; padding: 18px 20px; border: 1px solid #b8d8f3; border-left: 4px solid #2582c4; border-radius: 9px; color: #17476b; background: #edf7ff; font-size: 11px; line-height: 1.7; }
+.privacy-consent-notice { max-height: 900px; margin: 0 0 13px; padding: 18px 20px; overflow: hidden; border: 1px solid #b8d8f3; border-left: 4px solid #2582c4; border-radius: 9px; color: #17476b; background: #edf7ff; font-size: 11px; line-height: 1.7; transition: max-height .35s ease, opacity .3s ease, transform .3s ease, margin .35s ease, padding .35s ease, border-width .35s ease; }
+.privacy-consent-notice.is-consented { max-height: 0; margin-bottom: 0; padding-top: 0; padding-bottom: 0; border-top-width: 0; border-bottom-width: 0; opacity: 0; transform: translateY(-8px); }
 .privacy-consent-notice h2 { margin: 0 0 8px; color: #155889; font-size: 15px; }
 .privacy-consent-notice p { margin: 0 0 8px; }
 .privacy-consent-notice a { color: #075fa1; font-weight: 700; text-decoration: underline; }
 .privacy-consent-check { display: flex; align-items: flex-start; gap: 9px; margin-top: 12px; padding-top: 11px; border-top: 1px solid #cfe4f5; font-weight: 700; }
 .privacy-consent-check input { flex: 0 0 auto; margin: 3px 0 0; accent-color: #1675b7; }
+.privacy-consent-feedback { margin: 9px 0 0 !important; color: #155889; font-weight: 700; }
+.privacy-consent-feedback.is-error { color: #8b3f2a; }
+.privacy-consent-success { margin: 0 0 13px; padding: 11px 15px; border: 1px solid #c7ddce; border-radius: 7px; color: #25553e; background: #eff8f1; font-size: 12px; animation: consent-success-in .3s ease both; }
+@keyframes consent-success-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .privacy-consent-notice, .privacy-consent-success { transition: none; animation: none; } }
 .privacy-policy-page { max-width: 980px; margin: 0 auto; padding: 0 22px 65px; }
 .privacy-policy-card { padding: clamp(24px, 5vw, 48px); border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--muted); line-height: 1.8; }
 .privacy-policy-card h1 { margin: 10px 0 15px; color: var(--ink); font-size: clamp(28px, 5vw, 42px); }

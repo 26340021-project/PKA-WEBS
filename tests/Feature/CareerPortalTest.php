@@ -242,6 +242,35 @@ class CareerPortalTest extends TestCase
         $this->assertSame('Semarang', $candidate->fresh()->candidateProfile->birth_place);
     }
 
+    public function test_candidate_can_save_privacy_consent_immediately_and_will_not_be_prompted_again(): void
+    {
+        $candidate = User::factory()->create();
+        $candidate->forceFill(['role' => 'candidate'])->save();
+        $this->actingAs($candidate)
+            ->postJson(route('profile.privacy-consent'), [
+                'privacy_consent' => '1',
+                'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
+            ])
+            ->assertOk()
+            ->assertJsonPath('consented', true);
+
+        $profile = $candidate->fresh()->candidateProfile;
+        $consentedAt = $profile->privacy_consent_at->toDateTimeString();
+        $this->assertSame(CandidateProfile::PRIVACY_NOTICE_VERSION, $profile->privacy_notice_version);
+
+        $this->actingAs($candidate->fresh())
+            ->get(route('profile.edit'))
+            ->assertOk()
+            ->assertDontSee('data-privacy-consent-notice', false);
+
+        $this->put(route('profile.update'), ['phone' => '+628123456789'])
+            ->assertRedirect(route('profile.edit'));
+
+        $profile = $candidate->fresh()->candidateProfile;
+        $this->assertSame('+628123456789', $profile->phone);
+        $this->assertSame($consentedAt, $profile->privacy_consent_at->toDateTimeString());
+    }
+
     public function test_candidate_profile_edit_preserves_unreadable_ciphertext_until_replaced(): void
     {
         $candidate = User::factory()->create();
@@ -255,7 +284,7 @@ class CareerPortalTest extends TestCase
         $this->actingAs($candidate)
             ->get(route('profile.edit'))
             ->assertOk()
-            ->assertSee('Sebagian data terenkripsi tidak dapat dibuka.');
+            ->assertSee('Sebagian data profil belum bisa ditampilkan saat ini.');
 
         $this->put(route('profile.update'), [
             'privacy_consent' => '1',
