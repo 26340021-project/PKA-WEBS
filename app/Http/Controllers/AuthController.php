@@ -95,7 +95,7 @@ class AuthController extends Controller
             $authenticatedUser->role === 'hrd' => route('hrd.dashboard'),
             $authenticatedUser->role === 'employee'
                 && $authenticatedUser->employeeRecord?->terminated_on?->lte(today()) => route('career.history'),
-            $authenticatedUser->role === 'employee' => route('employee.dashboard'),
+            $authenticatedUser->role === 'employee' => route('employee.profile'),
             default => route('dashboard'),
         };
 
@@ -104,7 +104,7 @@ class AuthController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
-        if ($request->user()->role === 'candidate') {
+        if (in_array($request->user()->role, ['candidate', 'employee'], true)) {
             $request->validate([
                 'current_password' => ['required', 'current_password'],
             ], [

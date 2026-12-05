@@ -24,7 +24,7 @@ class DashboardController extends Controller
 
             return redirect()->route($terminatedOn && $terminatedOn->lte(today())
                 ? 'career.history'
-                : 'employee.dashboard');
+                : 'employee.profile');
         }
         abort_unless($request->user()->role === 'candidate', Response::HTTP_FORBIDDEN);
 

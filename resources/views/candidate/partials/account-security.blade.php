@@ -1,6 +1,6 @@
 <details class="candidate-account-security" @if ($errors->has('current_password') && ! collect(['remove_cv', 'remove_photo', 'remove_ktp_document', 'remove_diploma_document', 'remove_certificate_document', 'remove_other_document'])->contains(fn ($field) => old($field))) open @endif>
     <summary>Keamanan akun &amp; keluar</summary>
-    <p>Konfirmasi kata sandi untuk mengakhiri sesi dan keluar dari akunmu.</p>
+    <p>Konfirmasi kata sandi untuk mengakhiri sesi dan keluar dari akun Anda.</p>
     <form method="POST" action="{{ route('logout') }}" data-no-loading>
         @csrf
         <label class="form-label" for="candidate-logout-password">Kata sandi akun</label>

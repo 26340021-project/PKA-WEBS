@@ -34,13 +34,13 @@
                         @if (auth()->user()->employeeRecord?->terminated_on && ! auth()->user()->employeeRecord->terminated_on->isFuture())
                             <a href="{{ route('career.history') }}" @class(['is-active' => request()->routeIs('career.history')])>Riwayat Karier</a>
                         @else
-                            <a href="{{ route('employee.dashboard') }}" @class(['is-active' => request()->routeIs('employee.*')])>Portal Karyawan</a>
+                            <a href="{{ route('employee.profile') }}" @class(['is-active' => request()->routeIs('employee.*')])>Portal Karyawan</a>
                         @endif
                     @else
                         <a href="{{ route('dashboard') }}" @class(['is-active' => request()->routeIs('dashboard')])>Dashboard</a>
                         <a href="{{ route('profile.edit') }}" @class(['is-active' => request()->routeIs('profile.*')])>Profil &amp; CV</a>
                     @endif
-                    @if (auth()->user()->role !== 'candidate')
+                    @if (auth()->user()->role === 'hrd')
                         <span class="nav-user">{{ auth()->user()->name }}</span>
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
@@ -119,6 +119,9 @@
             </nav>
         @elseif (auth()->user()->role === 'employee')
             <nav class="candidate-bottom-nav employee-bottom-nav" aria-label="Navigasi karyawan">
+                <a @class(['candidate-bottom-nav-item', 'is-active' => request()->routeIs('employee.profile*')]) href="{{ route('employee.profile') }}" @if (request()->routeIs('employee.profile*')) aria-current="page" @endif>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profil</span>
+                </a>
                 <a @class(['candidate-bottom-nav-item', 'is-active' => request()->routeIs('employee.dashboard')]) href="{{ route('employee.dashboard') }}" @if (request()->routeIs('employee.dashboard')) aria-current="page" @endif>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM8 3v4m8-4v4M7 10h10m-10 4h3m2 0h3m-8 3h3"/></svg><span>Absensi</span>
                 </a>
@@ -130,9 +133,6 @@
                 </a>
                 <a @class(['candidate-bottom-nav-item', 'is-active' => request()->routeIs('career.history')]) href="{{ route('career.history') }}" @if (request()->routeIs('career.history')) aria-current="page" @endif>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Riwayat</span>
-                </a>
-                <a @class(['candidate-bottom-nav-item', 'is-active' => request()->routeIs('employee.profile*')]) href="{{ route('employee.profile') }}" @if (request()->routeIs('employee.profile*')) aria-current="page" @endif>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profil</span>
                 </a>
             </nav>
         @endif

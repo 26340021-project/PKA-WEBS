@@ -71,7 +71,11 @@ Route::middleware(['auth', 'active.account', 'can:employee'])->prefix('karyawan'
     Route::get('/kontrak', [EmployeeController::class, 'contracts'])->name('contracts');
     Route::get('/bpjs', [EmployeeController::class, 'insurance'])->name('insurance');
     Route::get('/profil', [EmployeeProfileController::class, 'edit'])->name('profile');
+    Route::post('/profil/edit/verify', [EmployeeProfileController::class, 'verifyEdit'])
+        ->middleware('throttle:5,1')
+        ->name('profile.verify');
     Route::put('/profil', [EmployeeProfileController::class, 'update'])->name('profile.update');
+    Route::get('/profil/foto', [EmployeeProfileController::class, 'photo'])->name('profile.photo');
     Route::get('/dokumen/{document}', [EmployeeController::class, 'document'])->name('documents.show');
     Route::post('/dokumen/{document}/koreksi', [EmployeeController::class, 'requestCorrection'])
         ->middleware('throttle:5,1')

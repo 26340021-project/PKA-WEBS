@@ -1438,6 +1438,19 @@ textarea.form-control { min-height: 110px; resize: vertical; line-height: 1.7; }
 .employee-private-note p { margin: 4px 0 0; }
 .employee-profile-form .dashboard-section { margin: 0 0 20px; }
 .employee-profile-form .employee-form-actions { padding: 0 2px 20px; }
+.employee-profile-view-card { max-width: 900px; margin: 0 auto; overflow: hidden; border: 1px solid rgba(106,73,55,.1); border-radius: 23px; background: linear-gradient(145deg, #fff, #fffdfa); box-shadow: var(--pka-surface-shadow); animation: candidate-profile-enter .45s ease both; }
+.employee-profile-view-hero { display: grid; justify-items: center; padding: 31px 25px 22px; border-bottom: 1px solid #f0ebe5; background: radial-gradient(circle at 50% 0, rgba(237,195,76,.15), transparent 44%), linear-gradient(145deg, #fff, #fcf8f2); text-align: center; }
+.employee-profile-view-hero h2 { margin: 4px 0 2px; color: var(--ink); font-family: var(--font-display); font-size: clamp(24px, 4vw, 31px); font-weight: 800; letter-spacing: -.055em; }
+.employee-profile-view-hero > p { margin: 0; color: #817a73; font-size: 11px; }
+.employee-profile-email { margin-top: 5px; color: #8e8177; font-size: 10px; }
+.employee-profile-portrait { display: grid; width: 126px; height: 126px; margin: 0 auto 13px; overflow: hidden; place-items: center; border: 5px solid #fff; border-radius: 50%; color: #fff; background: linear-gradient(145deg, var(--pka-red), #541925); box-shadow: 0 12px 28px rgba(63,32,28,.19), 0 0 0 1px #ecdfd2; font-family: var(--font-display); font-size: 43px; font-weight: 800; }
+.employee-profile-portrait img { width: 100%; height: 100%; object-fit: cover; }
+.employee-profile-photo-field { width: min(100%, 390px); margin: 16px auto 0; text-align: left; }
+.employee-profile-remove-photo { display: flex; justify-content: center; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; }
+.employee-profile-view-details { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; padding: 22px; }
+.employee-profile-view-details > section:last-child { grid-column: 1 / -1; }
+.employee-profile-form-actions { display: flex; justify-content: flex-end; gap: 10px; padding-bottom: 20px; }
+.employee-app-shell .employee-profile-page > .candidate-account-security { max-width: 900px; margin: 12px auto; }
 .employee-document-manage-form { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
 .employee-document-manage-form .form-field { display: grid; gap: 5px; }
 .employee-document-manage-form .form-control { min-height: 38px; font-size: 12px; }
@@ -1462,6 +1475,12 @@ textarea.form-control { min-height: 110px; resize: vertical; line-height: 1.7; }
     .employee-app-shell .faq-chat-panel { right: 0; }
     .candidate-bottom-nav { grid-template-columns: repeat(5, minmax(0,1fr)); }
     .employee-document-manage-form { grid-template-columns: minmax(0,1fr); }
+    .employee-profile-view-card { border-radius: 18px; }
+    .employee-profile-view-hero { padding: 23px 15px 17px; }
+    .employee-profile-portrait { width: 108px; height: 108px; }
+    .employee-profile-view-details { grid-template-columns: minmax(0,1fr); gap: 9px; padding: 13px; }
+    .employee-profile-view-details > section:last-child { grid-column: auto; }
+    .employee-app-shell .employee-profile-page > .candidate-account-security { margin: 12px 0; }
 }
 @media (max-width: 390px) {
     .employee-app-shell main { padding-right: 12px; padding-left: 12px; }
@@ -1469,7 +1488,7 @@ textarea.form-control { min-height: 110px; resize: vertical; line-height: 1.7; }
     .candidate-bottom-nav-item span { font-size: 7px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .career-history-event, .employee-welcome-mark { animation: none; }
+    .career-history-event, .employee-welcome-mark, .employee-profile-view-card { animation: none; }
 }
 .candidate-delete-verification .form-label, .candidate-account-security .form-label { color: #4a423d; font-size: 10px; font-weight: 800; }
 .candidate-delete-verification .form-control, .candidate-account-security .form-control { border-color: #e9e1d8; border-radius: 9px; font-size: 11px; }

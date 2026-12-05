@@ -30,5 +30,8 @@
                 <div class="employee-empty-state"><span aria-hidden="true">◷</span><h3>Riwayat belum tersedia</h3><p>Aktivitas perjalanan karier akan tercatat dan tampil di halaman ini.</p></div>
             @endforelse
         </section>
+        @if (auth()->user()->role === 'employee')
+            @include('candidate.partials.account-security')
+        @endif
     </div>
 @endsection

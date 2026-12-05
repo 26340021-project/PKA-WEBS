@@ -1251,14 +1251,14 @@ class CareerPortalTest extends TestCase
             ->assertSee($candidate->name);
 
         $this->actingAs($candidate)->get(route('dashboard'))
-            ->assertRedirect(route('employee.dashboard'));
+            ->assertRedirect(route('employee.profile'));
         $this->actingAs($candidate->fresh())->get(route('employee.dashboard'))
             ->assertOk()
             ->assertSee('Arsip absensi', false)
             ->assertSee('Staf Administrasi');
         $this->get(route('employee.contracts'))->assertOk()->assertSee('Dokumen kontrak');
         $this->get(route('employee.insurance'))->assertOk()->assertSee('BPJS Kesehatan');
-        $this->get(route('employee.profile'))->assertOk()->assertSee('Detail profil');
+        $this->get(route('employee.profile'))->assertOk()->assertSee('Profil saya');
         $this->get(route('career.history'))->assertOk()->assertSee('Riwayat karier');
         $this->get(route('employee.documents.show', $contractDocument))
             ->assertOk()
@@ -1374,7 +1374,7 @@ class CareerPortalTest extends TestCase
             ->assertOk()
             ->assertHeader('Content-Disposition', 'inline; filename="bpjs.pdf"');
 
-        $this->put(route('employee.profile.update'), [
+        $profileData = [
             'phone' => '+628123456789',
             'location' => 'Semarang',
             'nik' => '1234567890123456',
@@ -1382,12 +1382,42 @@ class CareerPortalTest extends TestCase
             'birth_date' => '1995-08-03',
             'gender' => 'female',
             'address' => 'Jl. Contoh No. 10',
-        ])->assertRedirect(route('employee.profile'));
+            'photo' => UploadedFile::fake()->createWithContent(
+                'employee-photo.jpg',
+                file_get_contents(public_path('images/pka-logo.jpeg')),
+            ),
+        ];
+        $this->actingAs($employee->fresh())->put(route('employee.profile.update'), $profileData)
+            ->assertForbidden();
+        $this->post(route('employee.profile.verify'), ['edit_password' => 'password'])
+            ->assertRedirect(route('employee.profile'));
+        $this->put(route('employee.profile.update'), $profileData)
+            ->assertRedirect(route('employee.profile'));
         $this->assertSame('1234567890123456', $employee->fresh()->candidateProfile->nik);
+        $this->assertNotNull($employee->fresh()->candidateProfile->photo_path);
+        Storage::disk('local')->assertExists($employee->fresh()->candidateProfile->photo_path);
         $this->assertNotSame(
             '1234567890123456',
             DB::table('candidate_profiles')->where('user_id', $employee->id)->value('nik'),
         );
+
+        $this->actingAs($employee->fresh())->get(route('employee.profile'))
+            ->assertOk()
+            ->assertSee('Foto profil '.$employee->name)
+            ->assertSee('Edit profil')
+            ->assertSee('Keamanan akun &amp; keluar', false)
+            ->assertSee(route('employee.profile.photo'));
+        $this->get(route('dashboard'))->assertRedirect(route('employee.profile'));
+
+        $this->post(route('employee.profile.verify'), ['edit_password' => 'wrong-password'])
+            ->assertSessionHasErrors('edit_password');
+        $this->post(route('employee.profile.verify'), ['edit_password' => 'password'])
+            ->assertRedirect(route('employee.profile'));
+        $this->get(route('employee.profile'))
+            ->assertOk()
+            ->assertSee('Simpan profil')
+            ->assertSee('Hapus foto profil');
+        $this->get(route('employee.profile.photo'))->assertOk();
 
         $this->put(route('employee.profile.update'), [
             'phone' => '',
@@ -1397,9 +1427,21 @@ class CareerPortalTest extends TestCase
             'birth_date' => '',
             'gender' => '',
             'address' => '',
+            'remove_photo' => '1',
         ])->assertRedirect(route('employee.profile'));
         $this->assertNull($employee->fresh()->candidateProfile->nik);
         $this->assertSame('employee', $employee->fresh()->role);
+        $this->assertNull($employee->fresh()->candidateProfile->photo_path);
+
+        $profileResponse = $this->get(route('employee.profile'))
+            ->assertOk()
+            ->assertSee('Keamanan akun &amp; keluar', false)
+            ->assertSee('Keluar dari akun');
+        $this->assertSame(1, substr_count($profileResponse->getContent(), 'action="'.route('logout').'"'));
+
+        $this->post(route('logout'))->assertSessionHasErrors('current_password');
+        $this->post(route('logout'), ['current_password' => 'password'])->assertRedirect(route('home'));
+        $this->assertGuest();
 
         $this->actingAs($hrd)->put(route('hrd.employees.documents.update', ['employee' => $employee, 'document' => $document]), [
             'category' => 'bpjs_tk',
