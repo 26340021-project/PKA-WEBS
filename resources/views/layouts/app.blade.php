@@ -27,6 +27,8 @@
                 @auth
                     @if (auth()->user()->role === 'hrd')
                         <a href="{{ route('hrd.dashboard') }}" @class(['is-active' => request()->routeIs('hrd.*')])>Dashboard HRD</a>
+                    @elseif (auth()->user()->role === 'employee')
+                        <a href="{{ route('employee.dashboard') }}" @class(['is-active' => request()->routeIs('employee.*')])>Absensi &amp; Kontrak</a>
                     @else
                         <a href="{{ route('dashboard') }}" @class(['is-active' => request()->routeIs('dashboard')])>Dashboard</a>
                         <a href="{{ route('profile.edit') }}" @class(['is-active' => request()->routeIs('profile.*')])>Profil &amp; CV</a>

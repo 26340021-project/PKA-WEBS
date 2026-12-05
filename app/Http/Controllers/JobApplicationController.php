@@ -16,6 +16,7 @@ class JobApplicationController extends Controller
 {
     public function store(Request $request, CareerListing $careerListing): RedirectResponse
     {
+        abort_unless($request->user()->role === 'candidate', 403);
         if ($careerListing->status !== 'published' || ($careerListing->deadline && $careerListing->deadline->lt(today()))) {
             abort(404);
         }

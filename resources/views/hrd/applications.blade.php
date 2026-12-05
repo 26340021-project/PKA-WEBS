@@ -61,7 +61,8 @@
                             </div>
                         </div>
                         @if ($hasPrivacyConsent)
-                            <a class="button button-outline button-small" href="{{ route('hrd.applications.cv', $application) }}">Unduh CV saat melamar</a>
+                            <a class="button button-outline button-small" href="{{ route('hrd.applications.cv', $application) }}" target="_blank" rel="noopener">Lihat / cetak CV saat melamar</a>
+                            <a class="button button-outline button-small" href="{{ route('hrd.applications.cv', ['application' => $application, 'download' => 1]) }}">Unduh CV</a>
                         @endif
                     </div>
 

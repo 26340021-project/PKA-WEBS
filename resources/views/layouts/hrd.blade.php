@@ -42,6 +42,10 @@
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a7 7 0 0 1 14 0v1m2-13h5m-2.5-2.5v5"/></svg>
                     <span>Akun kandidat</span>
                 </a>
+                <a @class(['hrd-nav-link', 'is-active' => request()->routeIs('hrd.employees.*')]) href="{{ route('hrd.employees.index') }}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a7 7 0 0 1 14 0v1m3-12 2 2 3-4"/></svg>
+                    <span>Karyawan</span>
+                </a>
             </nav>
 
             <span class="hrd-sidebar-label hrd-sidebar-label-secondary">TAUTAN CEPAT</span>

@@ -40,6 +40,33 @@ document.addEventListener('DOMContentLoaded', () => {
             toggle.setAttribute('title', actionLabel);
             label.textContent = actionLabel;
         });
+
+        document.querySelectorAll('[data-photo-position-x], [data-photo-position-y]').forEach((slider) => {
+            const form = slider.closest('form');
+            const preview = form?.querySelector('[data-photo-position-preview]');
+            const updatePosition = () => {
+                const x = form?.querySelector('[data-photo-position-x]')?.value || '50';
+                const y = form?.querySelector('[data-photo-position-y]')?.value || '50';
+                if (preview) preview.style.objectPosition = `${x}% ${y}%`;
+                const output = slider.parentElement?.querySelector('output');
+                if (output) output.value = `${slider.value}%`;
+            };
+            slider.addEventListener('input', updatePosition);
+            updatePosition();
+        });
+
+        document.querySelectorAll('[data-photo-position-file]').forEach((input) => {
+            input.addEventListener('change', () => {
+                const file = input.files?.[0];
+                const preview = input.closest('form')?.querySelector('[data-photo-position-preview]');
+                if (!file || !preview || !file.type.startsWith('image/')) return;
+                if (preview.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl);
+                const objectUrl = URL.createObjectURL(file);
+                preview.dataset.objectUrl = objectUrl;
+                preview.src = objectUrl;
+                preview.style.display = '';
+            });
+        });
     });
 
     const consentNotice = document.querySelector('[data-privacy-consent-notice]');

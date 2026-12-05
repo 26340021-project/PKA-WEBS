@@ -40,7 +40,7 @@
 
         <section class="hrd-candidate-profile-card">
             @if ($profile?->photo_path)
-                <img class="hrd-profile-photo" src="{{ route('hrd.accounts.photo', $candidate) }}" alt="Foto {{ $candidate->name }}">
+                <img class="hrd-profile-photo" data-photo-position-preview style="object-position: {{ $profile?->photo_position_x ?? 50 }}% {{ $profile?->photo_position_y ?? 50 }}%" src="{{ route('hrd.accounts.photo', $candidate) }}" alt="Foto {{ $candidate->name }}">
             @else
                 <span class="hrd-profile-photo hrd-candidate-initial" aria-hidden="true">{{ str($candidate->name)->substr(0, 1)->upper() }}</span>
             @endif
@@ -60,6 +60,20 @@
                 </form>
             </div>
         </section>
+
+        @if ($hasPrivacyConsent && $candidate->is_active)
+            <section class="dashboard-section hrd-section">
+                <div class="hrd-section-heading"><div><span class="section-kicker">ORIENTASI KARYAWAN</span><h2>Alihkan kandidat menjadi karyawan<span class="heading-dot">.</span></h2><p>Akses kandidat akan dialihkan ke halaman absensi dan kontrak setelah proses ini.</p></div></div>
+                <form class="employee-form-grid" method="POST" action="{{ route('hrd.employees.promote', $candidate) }}" enctype="multipart/form-data">
+                    @csrf
+                    <label class="form-field"><span class="form-label">Jabatan</span><input class="form-control" name="job_title" value="{{ old('job_title') }}" required maxlength="160">@error('job_title')<span class="field-error">{{ $message }}</span>@enderror</label>
+                    <label class="form-field"><span class="form-label">Tanggal mulai kerja</span><input class="form-control" name="started_on" type="date" value="{{ old('started_on') }}" required>@error('started_on')<span class="field-error">{{ $message }}</span>@enderror</label>
+                    <label class="form-field"><span class="form-label">Akhir kontrak (opsional)</span><input class="form-control" name="contract_end_on" type="date" value="{{ old('contract_end_on') }}">@error('contract_end_on')<span class="field-error">{{ $message }}</span>@enderror</label>
+                    <label class="form-field"><span class="form-label">Dokumen kontrak awal (opsional)</span><input class="form-control file-input" name="contract_file" type="file" accept=".pdf,.doc,.docx"><span class="form-hint">PDF/Word, maksimal 20 MB. PDF dapat ditinjau dan dicetak di browser.</span>@error('contract_file')<span class="field-error">{{ $message }}</span>@enderror</label>
+                    <div class="employee-form-actions"><button class="button button-primary" type="submit">Jadikan karyawan <span aria-hidden="true">↗</span></button></div>
+                </form>
+            </section>
+        @endif
 
         @if ($hasPrivacyConsent)
         <section class="dashboard-section hrd-section hrd-candidate-biodata">
@@ -109,7 +123,8 @@
                         <dt>CV profil terbaru</dt>
                         <dd>
                             @if ($profile?->cv_file_path)
-                                <a class="hrd-document-link" href="{{ route('hrd.accounts.cv', $candidate) }}">Unduh CV terbaru (PDF) ↗</a>
+                                <a class="hrd-document-link" href="{{ route('hrd.accounts.cv', $candidate) }}" target="_blank" rel="noopener">Lihat / cetak CV</a>
+                                <a class="hrd-document-link" href="{{ route('hrd.accounts.cv', ['candidate' => $candidate, 'download' => 1]) }}">Unduh CV terbaru (PDF) ↗</a>
                             @else
                                 Belum ada CV profil.
                             @endif
@@ -132,7 +147,8 @@
                                     @php
                                         $hasDocuments = true;
                                     @endphp
-                                    <a class="hrd-document-link" href="{{ route('hrd.accounts.documents', ['candidate' => $candidate, 'document' => $document]) }}">Unduh {{ $details['label'] }} ↗</a>
+                                    <a class="hrd-document-link" href="{{ route('hrd.accounts.documents', ['candidate' => $candidate, 'document' => $document]) }}" target="_blank" rel="noopener">Lihat / cetak {{ $details['label'] }}</a>
+                                    <a class="hrd-document-link" href="{{ route('hrd.accounts.documents', ['candidate' => $candidate, 'document' => $document, 'download' => 1]) }}">Unduh {{ $details['label'] }} ↗</a>
                                 @endif
                             @endforeach
                             @unless ($hasDocuments)
@@ -161,7 +177,8 @@
                             <p class="hrd-match-summary">Keahlian yang cocok: {{ implode(', ', $application->matched_skills) }}</p>
                         @endif
                         <div class="hrd-application-links">
-                            <a href="{{ route('hrd.applications.cv', $application) }}">CV saat melamar ↗</a>
+                            <a href="{{ route('hrd.applications.cv', $application) }}" target="_blank" rel="noopener">Lihat / cetak CV saat melamar ↗</a>
+                            <a href="{{ route('hrd.applications.cv', ['application' => $application, 'download' => 1]) }}">Unduh CV ↗</a>
                             <a href="{{ route('hrd.chat.index', $application) }}">Percakapan ↗</a>
                         </div>
                     </article>
@@ -191,7 +208,8 @@
                     <label class="form-field hrd-account-wide"><span class="form-label">Keahlian (pisahkan koma atau baris baru)</span><textarea class="form-control" name="skills" rows="3">{{ old('skills', implode("\n", $profile?->skills ?? [])) }}</textarea>@error('skills')<span class="field-error">{{ $message }}</span>@enderror</label>
                     <label class="form-field hrd-account-wide"><span class="form-label">Pengalaman kerja</span><textarea class="form-control" name="experience" rows="4" maxlength="5000">{{ old('experience', $profile?->experience) }}</textarea>@error('experience')<span class="field-error">{{ $message }}</span>@enderror</label>
                     <label class="form-field hrd-account-wide"><span class="form-label">Pendidikan</span><textarea class="form-control" name="education" rows="3" maxlength="3000">{{ old('education', $profile?->education) }}</textarea>@error('education')<span class="field-error">{{ $message }}</span>@enderror</label>
-                    <label class="form-field hrd-account-wide"><span class="form-label">Ganti foto profil (opsional)</span><input class="form-control file-input" name="photo" type="file" accept="image/jpeg,image/png,image/webp"><span class="form-hint">Format JPG, PNG, atau WebP. Maksimal 3 MB; foto disimpan privat.</span>@error('photo')<span class="field-error">{{ $message }}</span>@enderror</label>
+                    <label class="form-field hrd-account-wide"><span class="form-label">Ganti foto profil (opsional)</span><input class="form-control file-input" name="photo" type="file" accept="image/jpeg,image/png,image/webp" data-photo-position-file><span class="form-hint">Format JPG, PNG, atau WebP. Maksimal 3 MB; foto disimpan privat.</span>@error('photo')<span class="field-error">{{ $message }}</span>@enderror</label>
+                    <div class="form-field hrd-account-wide"><span class="form-label">Atur posisi foto</span><label class="photo-position-control">Horizontal <input type="range" name="photo_position_x" min="0" max="100" value="{{ old('photo_position_x', $profile?->photo_position_x ?? 50) }}" data-photo-position-x><output>{{ old('photo_position_x', $profile?->photo_position_x ?? 50) }}%</output></label><label class="photo-position-control">Vertikal <input type="range" name="photo_position_y" min="0" max="100" value="{{ old('photo_position_y', $profile?->photo_position_y ?? 50) }}" data-photo-position-y><output>{{ old('photo_position_y', $profile?->photo_position_y ?? 50) }}%</output></label></div>
                     <label class="form-field"><span class="form-label">Tempat lahir</span><input class="form-control" name="birth_place" value="{{ old('birth_place', $profile?->birth_place) }}" maxlength="120">@error('birth_place')<span class="field-error">{{ $message }}</span>@enderror</label>
                     <label class="form-field"><span class="form-label">Tanggal lahir</span><input class="form-control" name="birth_date" type="date" value="{{ old('birth_date', $profile?->birth_date) }}">@error('birth_date')<span class="field-error">{{ $message }}</span>@enderror</label>
                     <label class="form-field"><span class="form-label">NIK</span><input class="form-control" name="nik" inputmode="numeric" maxlength="16" value="{{ old('nik', $profile?->nik) }}">@error('nik')<span class="field-error">{{ $message }}</span>@enderror</label>

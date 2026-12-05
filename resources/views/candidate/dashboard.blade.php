@@ -28,7 +28,7 @@
         <section class="candidate-profile-card candidate-panel" aria-labelledby="candidate-profile-card-title">
             <div class="candidate-profile-card-main">
                 @if ($hasStoredPhoto)
-                    <img class="candidate-dashboard-photo" src="{{ route('profile.photo') }}" alt="Foto {{ $user->name }}">
+                    <img class="candidate-dashboard-photo" style="object-position: {{ $profile?->photo_position_x ?? 50 }}% {{ $profile?->photo_position_y ?? 50 }}%" src="{{ route('profile.photo') }}" alt="Foto {{ $user->name }}">
                 @else
                     <span class="candidate-dashboard-photo candidate-dashboard-initial" aria-hidden="true">{{ str($user->name)->substr(0, 1)->upper() }}</span>
                 @endif
@@ -49,7 +49,7 @@
                 <div class="candidate-profile-card-cv">
                     <span>Dokumen CV</span>
                     @if ($hasStoredCv)
-                        <strong><a href="{{ route('profile.cv') }}">CV tersimpan · Lihat CV ↗</a></strong>
+                        <strong><a href="{{ route('profile.cv') }}" target="_blank" rel="noopener">CV tersimpan · Lihat / cetak ↗</a></strong>
                     @else
                         <strong>Belum diunggah</strong>
                     @endif

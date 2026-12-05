@@ -13,6 +13,7 @@ class JobMatchController extends Controller
 {
     public function __invoke(Request $request, CareerListing $careerListing): JsonResponse
     {
+        abort_unless($request->user()->role === 'candidate', 403);
         abort_unless($careerListing->status === 'published', 404);
         abort_if($careerListing->deadline && $careerListing->deadline->lt(today()), 404);
 

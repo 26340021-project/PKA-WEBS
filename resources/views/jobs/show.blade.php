@@ -64,9 +64,11 @@
                     <p>Pencocokan kata kunci menggunakan keahlian yang kamu tulis di profil dan persyaratan posisi ini.</p>
                 </div>
                 @auth
-                    @if (auth()->user()->candidateProfile?->privacy_consent_at)
+                    @if (auth()->user()->role === 'candidate' && auth()->user()->candidateProfile?->privacy_consent_at)
                         <button class="button button-dark" type="button" data-match-button data-url="{{ route('jobs.match', $careerListing) }}">Cek kecocokan <span aria-hidden="true">✳</span></button>
                         <div class="match-result" data-match-result aria-live="polite"></div>
+                    @elseif (auth()->user()->role === 'employee')
+                        <p>Fitur pencocokan tersedia untuk akun pelamar.</p>
                     @else
                         <a class="button button-dark" href="{{ route('profile.edit') }}">Lengkapi profil &amp; persetujuan <span aria-hidden="true">↗</span></a>
                     @endif
@@ -88,7 +90,9 @@
             @endif
             <div class="apply-divider"></div>
             @auth
-                @if ($hasApplied)
+                @if (auth()->user()->role !== 'candidate')
+                    <p class="apply-login-copy">Pengiriman lamaran hanya tersedia untuk akun pelamar.</p>
+                @elseif ($hasApplied)
                     <div class="applied-state"><span aria-hidden="true">✓</span> Lamaran sudah dikirim</div>
                     <a class="button button-outline button-full" href="{{ route('dashboard') }}">Lihat dashboard <span aria-hidden="true">↗</span></a>
                 @else

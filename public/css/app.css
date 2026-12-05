@@ -1182,3 +1182,88 @@ textarea.form-control { min-height: 110px; resize: vertical; line-height: 1.7; }
 .privacy-policy-card p { margin: 0 0 13px; }
 .privacy-policy-card a { color: #075fa1; font-weight: 700; }
 .privacy-policy-disclaimer { margin-top: 28px !important; padding: 13px; border-left: 3px solid #bd7965; background: #fbf5f0; font-size: 12px; }
+
+.photo-position-control { display: grid; grid-template-columns: 90px minmax(0,1fr) 44px; align-items: center; gap: 12px; margin: 8px 0; color: var(--muted); font-size: 12px; }
+.photo-position-control input { width: 100%; accent-color: #2874c8; }
+.photo-position-control output { color: var(--ink); font-weight: 700; text-align: right; }
+.candidate-profile-avatar, .candidate-dashboard-photo, .hrd-profile-photo { object-fit: cover; }
+.employee-portal { max-width: 1180px; margin: 0 auto; padding: 0 22px 65px; }
+.employee-welcome { position: relative; display: flex; justify-content: space-between; align-items: center; min-height: 205px; margin: 12px 0 24px; padding: clamp(24px, 5vw, 48px); overflow: hidden; border-radius: 12px; color: #fff; background: linear-gradient(118deg, #123665, #1d5b8d 64%, #3b8f91); }
+.employee-welcome h1 { margin: 10px 0; font-size: clamp(30px, 5vw, 44px); }
+.employee-welcome p { max-width: 560px; margin: 0; color: #d7e8f4; line-height: 1.65; }
+.employee-welcome .section-kicker { color: #a8d7e6; }
+.employee-welcome-mark { display: grid; width: 100px; height: 100px; place-items: center; border: 1px solid #ffffff50; border-radius: 50%; color: #c9eff0; font-size: 44px; animation: employee-float 4s ease-in-out infinite; }
+@keyframes employee-float { 50% { transform: translateY(-8px) rotate(8deg); } }
+.employee-contract-card { padding: 25px; }
+.employee-contract-heading, .employee-correction-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.employee-active-pill { display: inline-flex; align-items: center; gap: 8px; padding: 7px 11px; border: 1px solid #c8e7d4; border-radius: 99px; color: #246340; background: #f0faf3; font-size: 11px; font-weight: 700; }
+.employee-active-pill i { width: 7px; height: 7px; border-radius: 50%; background: #36a568; box-shadow: 0 0 0 4px #36a56820; }
+.employee-facts { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 18px; margin-top: 22px; }
+.employee-facts > div { display: grid; gap: 5px; }
+.employee-facts span, .employee-document-category { color: var(--muted); font-size: 11px; }
+.employee-facts strong { color: var(--ink); font-size: 14px; }
+.employee-prompt { margin: 19px 0 0; padding: 12px 14px; border-radius: 7px; color: #665328; background: #fff8e6; font-size: 12px; line-height: 1.6; }
+.employee-prompt a { color: #745a1c; font-weight: 700; text-decoration: underline; }
+.employee-documents-section, .employee-corrections-section { margin-top: 34px; }
+.employee-section-heading { margin-bottom: 16px; }
+.employee-section-heading h2 { margin: 7px 0; color: var(--ink); font-size: clamp(22px, 3vw, 30px); }
+.employee-section-heading p { margin: 0; color: var(--muted); font-size: 12px; }
+.employee-document-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+.employee-document-card { display: grid; grid-template-columns: 42px minmax(0,1fr); gap: 12px; padding: 18px; border: 1px solid var(--line); border-radius: 9px; background: #fff; box-shadow: 0 8px 24px #172f4410; animation: employee-card-in .35s ease both; }
+@keyframes employee-card-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.employee-document-icon { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 11px; color: #1b6892; background: #eaf5fa; font-size: 20px; }
+.employee-document-copy h3 { margin: 5px 0 3px; color: var(--ink); font-size: 15px; }
+.employee-document-copy p { margin: 0; color: var(--muted); font-size: 11px; }
+.employee-document-actions { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 10px; }
+.employee-document-actions a { color: #17608a; font-size: 11px; font-weight: 700; text-decoration: underline; }
+.employee-correction-form { grid-column: 1 / -1; display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+.employee-correction-form .button { justify-self: start; }
+.employee-empty-state { grid-column: 1 / -1; padding: 34px 22px; border: 1px dashed #c8d7e0; border-radius: 10px; color: var(--muted); background: #fbfdfe; text-align: center; }
+.employee-empty-state > span { color: #397c9b; font-size: 30px; }
+.employee-empty-state h3 { margin: 8px 0; color: var(--ink); }
+.employee-empty-state p { margin: 0 0 10px; font-size: 12px; }
+.employee-empty-state a { color: #17608a; font-size: 12px; font-weight: 700; }
+.employee-correction-list, .hrd-correction-list, .hrd-employee-documents { display: grid; gap: 11px; }
+.employee-correction-item, .hrd-correction-card { padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.employee-correction-item > p, .hrd-correction-card > p { margin: 10px 0; color: var(--muted); font-size: 12px; line-height: 1.6; white-space: pre-line; }
+.employee-correction-status { padding: 5px 9px; border-radius: 99px; font-size: 10px; font-weight: 700; }
+.employee-correction-status.is-pending { color: #725d24; background: #fff5d8; }
+.employee-correction-status.is-resolved { color: #246340; background: #e9f7ee; }
+.employee-correction-status.is-rejected { color: #8c4141; background: #fceeee; }
+.employee-hrd-response { padding: 11px; border-left: 3px solid #3d8e9c; background: #f1f8fa; font-size: 11px; }
+.employee-hrd-response p { margin: 4px 0 0; white-space: pre-line; }
+.employee-correction-item > small { color: var(--muted); font-size: 10px; }
+.employee-no-corrections { padding: 15px; color: var(--muted); font-size: 12px; }
+.hrd-employee-list { display: grid; gap: 9px; }
+.hrd-employee-row { display: flex; align-items: center; gap: 13px; padding: 15px; border: 1px solid var(--line); border-radius: 9px; color: inherit; background: #fff; text-decoration: none; transition: transform .2s ease, box-shadow .2s ease; }
+.hrd-employee-row:hover { transform: translateY(-2px); box-shadow: 0 9px 22px #172f4414; }
+.hrd-employee-copy { display: grid; flex: 1; gap: 4px; min-width: 0; }
+.hrd-employee-copy strong, .hrd-employee-document strong { color: var(--ink); font-size: 13px; }
+.hrd-employee-copy small, .hrd-employee-document small { color: var(--muted); font-size: 11px; }
+.hrd-employee-contract { color: var(--muted); font-size: 11px; }
+.hrd-employee-arrow { color: #2874c8; font-size: 18px; }
+.employee-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; padding: 18px; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
+.employee-form-wide, .employee-form-actions { grid-column: 1 / -1; }
+.employee-form-actions { display: flex; justify-content: flex-end; }
+.hrd-employee-document { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 13px; border: 1px solid var(--line); border-radius: 8px; }
+.hrd-employee-document > div:first-child { display: grid; gap: 4px; min-width: 0; }
+.hrd-correction-card .employee-form-grid { margin-top: 14px; padding: 0; border: 0; }
+@media (max-width: 760px) {
+    .employee-facts { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .employee-document-grid { grid-template-columns: minmax(0,1fr); }
+    .hrd-employee-contract { display: none; }
+}
+@media (max-width: 520px) {
+    .employee-portal { padding-right: 14px; padding-left: 14px; }
+    .employee-welcome { min-height: 175px; padding: 24px 20px; }
+    .employee-welcome-mark { width: 56px; height: 56px; font-size: 27px; }
+    .employee-contract-card { padding: 17px; }
+    .employee-form-grid { grid-template-columns: minmax(0,1fr); padding: 14px; }
+    .employee-form-wide, .employee-form-actions { grid-column: auto; }
+    .hrd-employee-row { padding: 11px; }
+    .hrd-employee-document { align-items: flex-start; flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .employee-welcome-mark, .employee-document-card { animation: none; }
+    .hrd-employee-row { transition: none; }
+}

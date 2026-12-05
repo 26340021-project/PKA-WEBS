@@ -120,6 +120,8 @@ class CandidateProfileController extends Controller
             'emergency_contact_address' => ['nullable', 'string', 'max:1000'],
             'cv' => ['nullable', 'file', 'mimes:pdf', 'max:5120'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
+            'photo_position_x' => ['sometimes', 'integer', 'between:0,100'],
+            'photo_position_y' => ['sometimes', 'integer', 'between:0,100'],
             'ktp_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
             'diploma_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
             'certificate_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
@@ -292,10 +294,14 @@ class CandidateProfileController extends Controller
         $path = $request->user()->candidateProfile?->cv_file_path;
         abort_unless($path && Storage::disk(config('filesystems.private'))->exists($path), 404);
 
-        return Storage::disk(config('filesystems.private'))->download($path, 'CV-'.$request->user()->id.'.pdf', [
-            'Cache-Control' => 'private, no-store',
+        $inline = ! $request->boolean('download');
+
+        return Storage::disk(config('filesystems.private'))->response($path, 'CV-'.$request->user()->id.'.pdf', [
+            'Content-Disposition' => ($inline ? 'inline' : 'attachment').'; filename="CV-'.$request->user()->id.'.pdf"',
             'Content-Type' => 'application/pdf',
+            'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; frame-ancestors 'self'",
         ]);
     }
 

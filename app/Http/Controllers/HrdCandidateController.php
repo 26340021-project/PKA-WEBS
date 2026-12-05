@@ -282,10 +282,14 @@ class HrdCandidateController extends Controller
         abort_unless($path && Storage::disk(config('filesystems.private'))->exists($path), 404);
         $this->logPrivateFileAccess($candidate, 'cv');
 
-        return Storage::disk(config('filesystems.private'))->download($path, 'CV-kandidat-'.$candidate->id.'.pdf', [
+        $inline = ! request()->boolean('download');
+
+        return Storage::disk(config('filesystems.private'))->response($path, 'CV-kandidat-'.$candidate->id.'.pdf', [
+            'Content-Disposition' => ($inline ? 'inline' : 'attachment').'; filename="CV-kandidat-'.$candidate->id.'.pdf"',
             'Content-Type' => 'application/pdf',
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; frame-ancestors 'self'",
         ]);
     }
 
@@ -308,14 +312,23 @@ class HrdCandidateController extends Controller
 
         $extension = pathinfo($path, PATHINFO_EXTENSION);
 
-        return Storage::disk(config('filesystems.private'))->download(
-            $path,
-            $documents[$document]['name'].'-'.$candidate->id.'.'.$extension,
-            [
-                'Cache-Control' => 'private, no-store',
-                'X-Content-Type-Options' => 'nosniff',
-            ],
-        );
+        $disk = Storage::disk(config('filesystems.private'));
+        $mimeType = $disk->mimeType($path) ?: 'application/octet-stream';
+        $inline = ! request()->boolean('download') && in_array($mimeType, [
+            'application/pdf',
+            'image/jpeg',
+            'image/png',
+            'image/webp',
+        ], true);
+        $filename = $documents[$document]['name'].'-'.$candidate->id.'.'.$extension;
+
+        return $disk->response($path, $filename, [
+            'Content-Disposition' => ($inline ? 'inline' : 'attachment').'; filename="'.$filename.'"',
+            'Content-Type' => $mimeType,
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; frame-ancestors 'self'",
+        ]);
     }
 
     private function profileRules(): array
@@ -329,6 +342,8 @@ class HrdCandidateController extends Controller
             'experience' => ['nullable', 'string', 'max:5000'],
             'education' => ['nullable', 'string', 'max:3000'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
+            'photo_position_x' => ['sometimes', 'integer', 'between:0,100'],
+            'photo_position_y' => ['sometimes', 'integer', 'between:0,100'],
         ];
     }
 
@@ -380,6 +395,8 @@ class HrdCandidateController extends Controller
             'skills' => array_values(array_unique(array_filter(array_map('trim', $skills)))),
             'experience' => $data['experience'] ?? null,
             'education' => $data['education'] ?? null,
+            'photo_position_x' => $data['photo_position_x'] ?? null,
+            'photo_position_y' => $data['photo_position_y'] ?? null,
             'birth_place' => $data['birth_place'] ?? null,
             'birth_date' => $data['birth_date'] ?? null,
             'nik' => $data['nik'] ?? null,

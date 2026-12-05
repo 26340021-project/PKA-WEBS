@@ -14,6 +14,9 @@ class DashboardController extends Controller
         if ($request->user()->role === 'hrd') {
             return redirect()->route('hrd.dashboard');
         }
+        if ($request->user()->role === 'employee') {
+            return redirect()->route('employee.dashboard');
+        }
 
         $user = $request->user()->load('candidateProfile');
         $applications = $request->user()

@@ -4,10 +4,12 @@ use App\Http\Controllers\ApplicationMessageController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CandidateProfileController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\HrdCandidateController;
 use App\Http\Controllers\HrdChatController;
 use App\Http\Controllers\HrdController;
+use App\Http\Controllers\HrdEmployeeController;
 use App\Http\Controllers\JobApplicationController;
 use App\Http\Controllers\JobController;
 use App\Http\Controllers\JobMatchController;
@@ -56,6 +58,14 @@ Route::middleware(['auth', 'active.account'])->group(function () {
         ->name('applications.messages.store');
 });
 
+Route::middleware(['auth', 'active.account', 'can:employee'])->prefix('karyawan')->name('employee.')->group(function () {
+    Route::get('/absensi-kontrak', [EmployeeController::class, 'show'])->name('dashboard');
+    Route::get('/dokumen/{document}', [EmployeeController::class, 'document'])->name('documents.show');
+    Route::post('/dokumen/{document}/koreksi', [EmployeeController::class, 'requestCorrection'])
+        ->middleware('throttle:5,1')
+        ->name('corrections.store');
+});
+
 Route::middleware(['auth', 'active.account', 'can:manage-hrd'])->prefix('hrd')->name('hrd.')->group(function () {
     Route::get('/', [HrdController::class, 'index'])->name('dashboard');
     Route::get('/lowongan', [HrdController::class, 'listings'])->name('listings.index');
@@ -85,4 +95,12 @@ Route::middleware(['auth', 'active.account', 'can:manage-hrd'])->prefix('hrd')->
     Route::get('/kandidat/{candidate}/dokumen/{document}', [HrdCandidateController::class, 'document'])
         ->whereIn('document', ['ktp', 'diploma', 'certificate', 'other'])
         ->name('accounts.documents');
+
+    Route::get('/karyawan', [HrdEmployeeController::class, 'index'])->name('employees.index');
+    Route::get('/karyawan/{employee}', [HrdEmployeeController::class, 'show'])->name('employees.show');
+    Route::post('/kandidat/{candidate}/promosikan', [HrdEmployeeController::class, 'promote'])->name('employees.promote');
+    Route::put('/karyawan/{employee}', [HrdEmployeeController::class, 'update'])->name('employees.update');
+    Route::post('/karyawan/{employee}/dokumen', [HrdEmployeeController::class, 'storeDocument'])->name('employees.documents.store');
+    Route::get('/karyawan/{employee}/dokumen/{document}', [HrdEmployeeController::class, 'document'])->name('employees.documents.show');
+    Route::put('/karyawan/{employee}/koreksi/{correction}', [HrdEmployeeController::class, 'respondToCorrection'])->name('employees.corrections.update');
 });

@@ -217,7 +217,7 @@ class CareerPortalTest extends TestCase
             'ktp_file_path' => 'candidate-documents/private-ktp.pdf',
         ]);
         $listing = CareerListing::create($this->listingData());
-        $this->actingAs($candidate)
+        $this->actingAs($candidate->fresh())
             ->postJson(route('jobs.match', $listing))
             ->assertUnprocessable()
             ->assertJsonPath('message', 'Baca pemberitahuan privasi dan setujui pemrosesan profil sebelum menghitung kecocokan.');
@@ -246,7 +246,7 @@ class CareerPortalTest extends TestCase
     {
         $candidate = User::factory()->create();
         $candidate->forceFill(['role' => 'candidate'])->save();
-        $this->actingAs($candidate)
+        $this->actingAs($candidate->fresh())
             ->postJson(route('profile.privacy-consent'), [
                 'privacy_consent' => '1',
                 'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
@@ -465,7 +465,7 @@ class CareerPortalTest extends TestCase
         $user = User::factory()->create();
         $listing = CareerListing::create($this->listingData());
 
-        $this->actingAs($user)->post(route('jobs.apply', $listing), [
+        $this->actingAs($user->fresh())->post(route('jobs.apply', $listing), [
             'cover_letter' => 'Saya tertarik dengan posisi ini dan ingin bergabung.',
         ])->assertRedirect(route('profile.edit'));
 
@@ -525,7 +525,7 @@ class CareerPortalTest extends TestCase
         ]);
         $listing = CareerListing::create($this->listingData());
 
-        $this->actingAs($candidate)
+        $this->actingAs($candidate->fresh())
             ->from(route('jobs.show', $listing))
             ->post(route('jobs.apply', $listing), [
                 'cover_letter' => 'Saya tertarik dengan posisi ini dan ingin bergabung.',
@@ -939,9 +939,10 @@ class CareerPortalTest extends TestCase
             'privacy_consent_at' => now(),
             'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
         ]);
+        $this->assertSame('candidate', $user->fresh()->role);
 
-        $this->actingAs($user)
-            ->postJson(route('jobs.match', $listing))
+        $this->actingAs($user->fresh());
+        $this->postJson(route('jobs.match', $listing))
             ->assertOk()
             ->assertJsonPath('match_percent', 33)
             ->assertJsonPath('matched_skills.0', 'Microsoft Excel')
@@ -968,6 +969,153 @@ class CareerPortalTest extends TestCase
             ->assertOk()
             ->assertSee('Posisi yang cocok untukmu')
             ->assertSee('67% cocok');
+    }
+
+    public function test_hrd_can_promote_a_consented_candidate_and_manage_private_employee_archives(): void
+    {
+        Storage::fake('local');
+        $candidate = User::factory()->create();
+        $candidate->candidateProfile()->create([
+            'privacy_consent_at' => now(),
+            'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
+        ]);
+        $hrd = User::factory()->create();
+        $hrd->forceFill(['role' => 'hrd'])->save();
+        $contract = UploadedFile::fake()->createWithContent('kontrak.pdf', '%PDF-1.4 contract');
+
+        $this->actingAs($hrd)->post(route('hrd.employees.promote', $candidate), [
+            'job_title' => 'Staf Administrasi',
+            'started_on' => '2026-12-01',
+            'contract_end_on' => '2027-12-01',
+            'contract_file' => $contract,
+        ])->assertRedirect(route('hrd.employees.show', $candidate));
+
+        $candidate->refresh();
+        $this->assertSame('employee', $candidate->role);
+        $record = $candidate->employeeRecord()->firstOrFail();
+        $contractDocument = $record->documents()->firstOrFail();
+        $this->assertSame('contract', $contractDocument->category);
+        Storage::disk('local')->assertExists($contractDocument->file_path);
+        $this->actingAs($hrd)->get(route('hrd.employees.show', $candidate))
+            ->assertOk()
+            ->assertSee('Staf Administrasi')
+            ->assertSee('Unduh')
+            ->assertSee('Unggah dokumen kerja');
+        $this->get(route('hrd.employees.index'))
+            ->assertOk()
+            ->assertSee($candidate->name);
+
+        $this->actingAs($candidate)->get(route('dashboard'))
+            ->assertRedirect(route('employee.dashboard'));
+        $this->actingAs($candidate->fresh())->get(route('employee.dashboard'))
+            ->assertOk()
+            ->assertSee('Absensi &amp; dokumen kerja', false)
+            ->assertSee('Staf Administrasi');
+        $this->get(route('employee.documents.show', $contractDocument))
+            ->assertOk()
+            ->assertHeader('Content-Disposition', 'inline; filename="kontrak.pdf"');
+
+        $this->actingAs($hrd)->post(route('hrd.employees.documents.store', $candidate), [
+            'category' => 'attendance',
+            'title' => 'Absensi Desember 2026',
+            'period_start' => '2026-12-01',
+            'period_end' => '2026-12-31',
+            'file' => UploadedFile::fake()->createWithContent('absensi.pdf', '%PDF-1.4 attendance'),
+        ])->assertRedirect(route('hrd.employees.show', $candidate));
+        $attendance = $record->fresh()->documents()->where('category', 'attendance')->firstOrFail();
+
+        $this->actingAs($candidate->fresh())->get(route('employee.documents.show', [
+            'document' => $attendance,
+            'download' => 1,
+        ]))->assertOk()->assertHeader('Content-Disposition', 'attachment; filename="absensi.pdf"');
+        $this->post(route('employee.corrections.store', $attendance), [
+            'message' => 'Mohon periksa catatan tanggal 10 Desember.',
+        ])->assertRedirect(route('employee.dashboard'));
+        $correction = $record->fresh()->correctionRequests()->firstOrFail();
+        $this->assertSame('pending', $correction->status);
+
+        $this->actingAs($hrd)->put(route('hrd.employees.corrections.update', [
+            'employee' => $candidate,
+            'correction' => $correction,
+        ]), [
+            'status' => 'resolved',
+            'hrd_response' => 'Data absensi sudah diperbarui.',
+        ])->assertRedirect(route('hrd.employees.show', $candidate));
+        $this->assertDatabaseHas('attendance_correction_requests', [
+            'id' => $correction->id,
+            'status' => 'resolved',
+            'hrd_response' => 'Data absensi sudah diperbarui.',
+            'responded_by_id' => $hrd->id,
+        ]);
+        $this->actingAs($candidate->fresh())->get(route('employee.dashboard'))
+            ->assertOk()
+            ->assertSee('Data absensi sudah diperbarui.');
+    }
+
+    public function test_candidate_without_privacy_consent_cannot_be_promoted_and_employee_documents_are_owner_scoped(): void
+    {
+        Storage::fake('local');
+        $hrd = User::factory()->create();
+        $hrd->forceFill(['role' => 'hrd'])->save();
+        $candidate = User::factory()->create();
+
+        $this->actingAs($hrd)->post(route('hrd.employees.promote', $candidate), [
+            'job_title' => 'Staf',
+            'started_on' => now()->toDateString(),
+        ])->assertForbidden();
+        $this->assertSame('candidate', $candidate->fresh()->role);
+
+        $candidate->candidateProfile()->create([
+            'privacy_consent_at' => now(),
+            'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
+        ]);
+        $this->post(route('hrd.employees.promote', $candidate), [
+            'job_title' => 'Staf',
+            'started_on' => now()->toDateString(),
+        ])->assertRedirect(route('hrd.employees.show', $candidate));
+        $record = $candidate->fresh()->employeeRecord;
+        $document = $record->documents()->create([
+            'uploaded_by_id' => $hrd->id,
+            'category' => 'attendance',
+            'title' => 'Arsip uji',
+            'file_path' => 'employee-documents/test.pdf',
+            'original_name' => 'test.pdf',
+            'mime_type' => 'application/pdf',
+        ]);
+
+        $otherEmployee = User::factory()->create();
+        $otherEmployee->forceFill(['role' => 'employee'])->save();
+        $otherEmployee->employeeRecord()->create([
+            'job_title' => 'Operator',
+            'started_on' => now()->toDateString(),
+        ]);
+        $this->actingAs($otherEmployee)->get(route('employee.documents.show', $document))->assertNotFound();
+        $this->actingAs($candidate->fresh())->post(route('jobs.apply', CareerListing::create($this->listingData())), [
+            'cover_letter' => str_repeat('Lamaran pekerjaan ', 3),
+            'privacy_consent' => '1',
+            'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
+        ])->assertForbidden();
+    }
+
+    public function test_candidate_photo_position_is_saved_and_rendered_on_profile(): void
+    {
+        $candidate = User::factory()->create();
+        $this->actingAs($candidate)->put(route('profile.update'), [
+            'privacy_consent' => '1',
+            'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
+            'photo_position_x' => 22,
+            'photo_position_y' => 71,
+        ])->assertRedirect(route('profile.edit'));
+
+        $this->assertDatabaseHas('candidate_profiles', [
+            'user_id' => $candidate->id,
+            'photo_position_x' => 22,
+            'photo_position_y' => 71,
+        ]);
+        $this->get(route('profile.edit'))
+            ->assertOk()
+            ->assertSee('value="22"', false)
+            ->assertSee('value="71"', false);
     }
 
     private function listingData(array $overrides = []): array

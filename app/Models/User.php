@@ -68,4 +68,9 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasMany(JobRecommendation::class);
     }
+
+    public function employeeRecord(): HasOne
+    {
+        return $this->hasOne(EmployeeRecord::class);
+    }
 }

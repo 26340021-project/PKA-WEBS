@@ -141,13 +141,17 @@ class HrdController extends Controller
             'application_id' => $application->id,
         ]);
 
-        return Storage::disk(config('filesystems.private'))->download(
+        $inline = ! request()->boolean('download');
+
+        return Storage::disk(config('filesystems.private'))->response(
             $application->resume_path,
             'CV-kandidat-'.$application->user_id.'.pdf',
             [
                 'Cache-Control' => 'private, no-store',
+                'Content-Disposition' => ($inline ? 'inline' : 'attachment').'; filename="CV-kandidat-'.$application->user_id.'.pdf"',
                 'Content-Type' => 'application/pdf',
                 'X-Content-Type-Options' => 'nosniff',
+                'Content-Security-Policy' => "default-src 'none'; frame-ancestors 'self'",
             ],
         );
     }

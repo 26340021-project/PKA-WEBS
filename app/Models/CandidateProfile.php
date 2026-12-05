@@ -35,6 +35,8 @@ class CandidateProfile extends Model
         'emergency_contact_address',
         'cv_file_path',
         'photo_path',
+        'photo_position_x',
+        'photo_position_y',
         'ktp_file_path',
         'diploma_file_path',
         'certificate_file_path',

@@ -90,7 +90,13 @@ class AuthController extends Controller
         RateLimiter::clear($ipKey);
         $request->session()->regenerate();
 
-        return redirect()->intended(Auth::user()->role === 'hrd' ? route('hrd.dashboard') : route('dashboard'));
+        $dashboard = match (Auth::user()->role) {
+            'hrd' => route('hrd.dashboard'),
+            'employee' => route('employee.dashboard'),
+            default => route('dashboard'),
+        };
+
+        return redirect()->intended($dashboard);
     }
 
     public function logout(Request $request): RedirectResponse
