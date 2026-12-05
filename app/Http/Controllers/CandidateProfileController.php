@@ -7,6 +7,7 @@ use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use RuntimeException;
@@ -194,7 +195,19 @@ class CandidateProfileController extends Controller
             $attributes[$file['column']] = null;
         }
 
-        $profile = $user->candidateProfile()->updateOrCreate([], $attributes);
+        if ($profile && $unreadableSensitiveFields) {
+            // Saving would decrypt the stored value to check for changes and fail with
+            // "The MAC is invalid" (APP_KEY mismatch). Reload without those columns so
+            // unreadable ciphertext is neither touched nor decrypted.
+            $columns = array_values(array_diff(
+                Schema::getColumnListing($profile->getTable()),
+                $unreadableSensitiveFields,
+            ));
+            $profile = $user->candidateProfile()->select($columns)->first();
+            $profile->fill($attributes)->save();
+        } else {
+            $profile = $user->candidateProfile()->updateOrCreate([], $attributes);
+        }
         $user->setRelation('candidateProfile', $profile);
 
         if ($request->hasFile('photo') && $previousPhoto) {
