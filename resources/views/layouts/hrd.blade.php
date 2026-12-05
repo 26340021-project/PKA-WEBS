@@ -23,27 +23,27 @@
             <span class="hrd-sidebar-label">WORKSPACE</span>
             <nav class="hrd-sidebar-nav" aria-label="Navigasi dashboard HRD">
                 <a @class(['hrd-nav-link', 'is-active' => request()->routeIs('hrd.dashboard')]) href="{{ route('hrd.dashboard') }}" @if (request()->routeIs('hrd.dashboard')) aria-current="page" @endif>
-                    <img class="premium-hrd-icon" src="{{ asset('images/3d-icons/chart.webp') }}" alt="" aria-hidden="true">
+                    @include('partials.menu-icon', ['iconName' => 'dashboard', 'iconClass' => 'premium-hrd-icon'])
                     <span>Ringkasan</span>
                 </a>
                 <a @class(['hrd-nav-link', 'is-active' => request()->routeIs('hrd.listings.*')]) href="{{ route('hrd.listings.index') }}">
-                    <img class="premium-hrd-icon" src="{{ asset('images/3d-icons/bag.webp') }}" alt="" aria-hidden="true">
+                    @include('partials.menu-icon', ['iconName' => 'jobs', 'iconClass' => 'premium-hrd-icon'])
                     <span>Lowongan</span>
                 </a>
                 <a @class(['hrd-nav-link', 'is-active' => request()->routeIs('hrd.applications.*')]) href="{{ route('hrd.applications.index') }}">
-                    <img class="premium-hrd-icon" src="{{ asset('images/3d-icons/file-text.webp') }}" alt="" aria-hidden="true">
+                    @include('partials.menu-icon', ['iconName' => 'applications', 'iconClass' => 'premium-hrd-icon'])
                     <span>Lamaran</span>
                 </a>
                 <a @class(['hrd-nav-link', 'is-active' => request()->routeIs('hrd.chat.*')]) href="{{ route('hrd.chat.index') }}">
-                    <img class="premium-hrd-icon" src="{{ asset('images/3d-icons/chat-bubble.webp') }}" alt="" aria-hidden="true">
+                    @include('partials.menu-icon', ['iconName' => 'messages', 'iconClass' => 'premium-hrd-icon'])
                     <span>Inbox &amp; chat</span>
                 </a>
                 <a @class(['hrd-nav-link', 'is-active' => request()->routeIs('hrd.accounts.*')]) href="{{ route('hrd.accounts.index') }}">
-                    <img class="premium-hrd-icon" src="{{ asset('images/3d-icons/boy.webp') }}" alt="" aria-hidden="true">
+                    @include('partials.menu-icon', ['iconName' => 'profile', 'iconClass' => 'premium-hrd-icon'])
                     <span>Akun kandidat</span>
                 </a>
                 <a @class(['hrd-nav-link', 'is-active' => request()->routeIs('hrd.employees.*')]) href="{{ route('hrd.employees.index') }}">
-                    <img class="premium-hrd-icon" src="{{ asset('images/3d-icons/medal.webp') }}" alt="" aria-hidden="true">
+                    @include('partials.menu-icon', ['iconName' => 'employees', 'iconClass' => 'premium-hrd-icon'])
                     <span>Karyawan</span>
                 </a>
             </nav>
@@ -51,7 +51,7 @@
             <span class="hrd-sidebar-label hrd-sidebar-label-secondary">TAUTAN CEPAT</span>
             <nav class="hrd-sidebar-nav" aria-label="Tautan cepat">
                 <a class="hrd-nav-link" href="{{ route('home') }}">
-                    <img class="premium-hrd-icon" src="{{ asset('images/3d-icons/chart.webp') }}" alt="" aria-hidden="true">
+                    @include('partials.menu-icon', ['iconName' => 'dashboard', 'iconClass' => 'premium-hrd-icon'])
                     <span>Lihat portal karier</span>
                 </a>
             </nav>
@@ -62,7 +62,7 @@
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button class="hrd-logout" type="submit" aria-label="Keluar">
-                        <img class="premium-hrd-icon" src="{{ asset('images/3d-icons/shield.webp') }}" alt="" aria-hidden="true">
+                        @include('partials.menu-icon', ['iconName' => 'logout', 'iconClass' => 'premium-hrd-icon'])
                     </button>
                 </form>
             </div>

@@ -1610,19 +1610,18 @@ textarea.form-control { min-height: 110px; resize: vertical; line-height: 1.7; }
 .hrd-panel-link, .hrd-nav-link:hover, .hrd-profile-main h2, .hrd-account-row-main a:hover { color: var(--pka-red-deep); }
 .hrd-quick-listing:hover .hrd-listing-copy strong, .hrd-document-link, .hrd-application-links a { color: var(--pka-red-deep); }
 .hrd-account-chevron, .hrd-conversation-message strong { color: var(--pka-red-deep); }
-.candidate-bottom-nav-item .premium-menu-icon { display: block; width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(73,35,25,.2)); transition: transform .22s ease, filter .22s ease; }
-.candidate-bottom-nav-item.is-active .premium-menu-icon { transform: translateY(-2px) scale(1.1); filter: drop-shadow(0 6px 6px rgba(71,24,30,.3)); }
-.candidate-bottom-nav-item:hover .premium-menu-icon { transform: translateY(-2px) scale(1.06); filter: drop-shadow(0 5px 5px rgba(71,24,30,.28)); }
-.hrd-nav-link .premium-hrd-icon { display: block; width: 40px; height: 40px; flex: 0 0 40px; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(40,28,20,.18)); transition: transform .2s ease, filter .2s ease; }
-.hrd-nav-link:hover .premium-hrd-icon, .hrd-nav-link.is-active .premium-hrd-icon { transform: translateY(-1px) scale(1.08); filter: drop-shadow(0 5px 5px rgba(40,28,20,.26)); }
-.hrd-sidebar-account .premium-hrd-icon { width: 32px; height: 32px; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(40,28,20,.2)); }
+.candidate-bottom-nav-item .premium-menu-icon { display: block; width: 22px; height: 22px; color: currentColor; transition: transform .18s ease; }
+.candidate-bottom-nav-item .menu-icon-accent, .hrd-nav-link .menu-icon-accent { stroke: #c59a43; }
+.candidate-bottom-nav-item.is-active .premium-menu-icon, .candidate-bottom-nav-item:hover .premium-menu-icon { transform: translateY(-1px); }
+.hrd-nav-link .premium-hrd-icon { display: block; width: 20px; height: 20px; flex: 0 0 20px; color: currentColor; }
+.hrd-sidebar-account .premium-hrd-icon { width: 18px; height: 18px; }
 @media (max-width: 760px) {
-    .candidate-bottom-nav { min-height: 76px; }
-    .candidate-bottom-nav-item .premium-menu-icon { width: 38px; height: 38px; }
-    .hrd-nav-link .premium-hrd-icon { width: 27px; height: 27px; flex-basis: 27px; }
+    .candidate-bottom-nav { min-height: 62px; }
+    .candidate-bottom-nav-item .premium-menu-icon { width: 22px; height: 22px; }
+    .hrd-nav-link .premium-hrd-icon { width: 18px; height: 18px; flex-basis: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .candidate-bottom-nav-item .premium-menu-icon, .hrd-nav-link .premium-hrd-icon { transition: none; }
+    .candidate-bottom-nav-item .premium-menu-icon { transition: none; }
 }
 .hrd-candidate-initial, .hrd-thread-initial { background: linear-gradient(145deg, #c71f30, var(--pka-red-deep)); }
 .hrd-dashboard .hrd-section-mark { border-color: #f1dfbf; color: var(--pka-red-deep); background: linear-gradient(145deg, #fff, var(--pka-gold-soft)); box-shadow: 0 4px 9px rgba(71,24,30,.06), inset 0 1px #fff; }

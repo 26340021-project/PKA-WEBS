@@ -96,43 +96,43 @@
         @if (auth()->user()->role === 'candidate')
             <nav class="candidate-bottom-nav" aria-label="Navigasi kandidat">
                 <a @class(['candidate-bottom-nav-item', 'is-active' => request()->routeIs('dashboard')]) href="{{ route('dashboard') }}" @if (request()->routeIs('dashboard')) aria-current="page" @endif>
-                    <img class="premium-menu-icon" src="{{ asset('images/3d-icons/chart.webp') }}" alt="" aria-hidden="true"><span>Beranda</span>
+                    @include('partials.menu-icon', ['iconName' => 'dashboard', 'iconClass' => 'premium-menu-icon'])<span>Beranda</span>
                 </a>
                 <a @class(['candidate-bottom-nav-item', 'is-active' => request()->routeIs('candidate.applications')]) href="{{ route('candidate.applications') }}" @if (request()->routeIs('candidate.applications')) aria-current="page" @endif>
-                    <img class="premium-menu-icon" src="{{ asset('images/3d-icons/file-text.webp') }}" alt="" aria-hidden="true"><span>Lamaran</span>
+                    @include('partials.menu-icon', ['iconName' => 'applications', 'iconClass' => 'premium-menu-icon'])<span>Lamaran</span>
                 </a>
                 <a @class(['candidate-bottom-nav-item', 'is-active' => request()->routeIs('candidate.recommendations')]) href="{{ route('candidate.recommendations') }}" @if (request()->routeIs('candidate.recommendations')) aria-current="page" @endif>
-                    <img class="premium-menu-icon" src="{{ asset('images/3d-icons/star.webp') }}" alt="" aria-hidden="true"><span>Untukmu</span>
+                    @include('partials.menu-icon', ['iconName' => 'recommendations', 'iconClass' => 'premium-menu-icon'])<span>Untukmu</span>
                 </a>
                 <a @class(['candidate-bottom-nav-item', 'is-active' => request()->routeIs('career.history')]) href="{{ route('career.history') }}" @if (request()->routeIs('career.history')) aria-current="page" @endif>
-                    <img class="premium-menu-icon" src="{{ asset('images/3d-icons/clock.webp') }}" alt="" aria-hidden="true"><span>Riwayat</span>
+                    @include('partials.menu-icon', ['iconName' => 'history', 'iconClass' => 'premium-menu-icon'])<span>Riwayat</span>
                 </a>
                 <a @class(['candidate-bottom-nav-item', 'is-active' => request()->routeIs('profile.*')]) href="{{ route('profile.edit') }}" @if (request()->routeIs('profile.*')) aria-current="page" @endif>
-                    <img class="premium-menu-icon" src="{{ asset('images/3d-icons/boy.webp') }}" alt="" aria-hidden="true"><span>Profil</span>
+                    @include('partials.menu-icon', ['iconName' => 'profile', 'iconClass' => 'premium-menu-icon'])<span>Profil</span>
                 </a>
             </nav>
         @elseif (auth()->user()->role === 'employee' && auth()->user()->employeeRecord?->terminated_on && ! auth()->user()->employeeRecord->terminated_on->isFuture())
             <nav class="candidate-bottom-nav employee-bottom-nav employee-terminated-nav" aria-label="Navigasi riwayat karier">
                 <a @class(['candidate-bottom-nav-item', 'is-active' => request()->routeIs('career.history')]) href="{{ route('career.history') }}" @if (request()->routeIs('career.history')) aria-current="page" @endif>
-                    <img class="premium-menu-icon" src="{{ asset('images/3d-icons/clock.webp') }}" alt="" aria-hidden="true"><span>Riwayat</span>
+                    @include('partials.menu-icon', ['iconName' => 'history', 'iconClass' => 'premium-menu-icon'])<span>Riwayat</span>
                 </a>
             </nav>
         @elseif (auth()->user()->role === 'employee')
             <nav class="candidate-bottom-nav employee-bottom-nav" aria-label="Navigasi karyawan">
                 <a @class(['candidate-bottom-nav-item', 'is-active' => request()->routeIs('employee.profile*')]) href="{{ route('employee.profile') }}" @if (request()->routeIs('employee.profile*')) aria-current="page" @endif>
-                    <img class="premium-menu-icon" src="{{ asset('images/3d-icons/boy.webp') }}" alt="" aria-hidden="true"><span>Profil</span>
+                    @include('partials.menu-icon', ['iconName' => 'profile', 'iconClass' => 'premium-menu-icon'])<span>Profil</span>
                 </a>
                 <a @class(['candidate-bottom-nav-item', 'is-active' => request()->routeIs('employee.dashboard')]) href="{{ route('employee.dashboard') }}" @if (request()->routeIs('employee.dashboard')) aria-current="page" @endif>
-                    <img class="premium-menu-icon" src="{{ asset('images/3d-icons/calendar.webp') }}" alt="" aria-hidden="true"><span>Absensi</span>
+                    @include('partials.menu-icon', ['iconName' => 'calendar', 'iconClass' => 'premium-menu-icon'])<span>Absensi</span>
                 </a>
                 <a @class(['candidate-bottom-nav-item', 'is-active' => request()->routeIs('employee.contracts')]) href="{{ route('employee.contracts') }}" @if (request()->routeIs('employee.contracts')) aria-current="page" @endif>
-                    <img class="premium-menu-icon" src="{{ asset('images/3d-icons/folder.webp') }}" alt="" aria-hidden="true"><span>Kontrak</span>
+                    @include('partials.menu-icon', ['iconName' => 'contracts', 'iconClass' => 'premium-menu-icon'])<span>Kontrak</span>
                 </a>
                 <a @class(['candidate-bottom-nav-item', 'is-active' => request()->routeIs('employee.insurance')]) href="{{ route('employee.insurance') }}" @if (request()->routeIs('employee.insurance')) aria-current="page" @endif>
-                    <img class="premium-menu-icon" src="{{ asset('images/3d-icons/shield.webp') }}" alt="" aria-hidden="true"><span>BPJS</span>
+                    @include('partials.menu-icon', ['iconName' => 'insurance', 'iconClass' => 'premium-menu-icon'])<span>BPJS</span>
                 </a>
                 <a @class(['candidate-bottom-nav-item', 'is-active' => request()->routeIs('career.history')]) href="{{ route('career.history') }}" @if (request()->routeIs('career.history')) aria-current="page" @endif>
-                    <img class="premium-menu-icon" src="{{ asset('images/3d-icons/clock.webp') }}" alt="" aria-hidden="true"><span>Riwayat</span>
+                    @include('partials.menu-icon', ['iconName' => 'history', 'iconClass' => 'premium-menu-icon'])<span>Riwayat</span>
                 </a>
             </nav>
         @endif
