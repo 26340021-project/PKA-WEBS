@@ -14,12 +14,30 @@ class EmployeeController extends Controller
     {
         $record = $request->user()->employeeRecord()
             ->with([
-                'documents' => fn ($query) => $query->latest(),
+                'documents' => fn ($query) => $query->where('category', 'attendance')->latest(),
                 'correctionRequests.document',
             ])
             ->firstOrFail();
 
         return view('employee.dashboard', compact('record'));
+    }
+
+    public function contracts(Request $request): View
+    {
+        $record = $request->user()->employeeRecord()
+            ->with(['documents' => fn ($query) => $query->where('category', 'contract')->latest()])
+            ->firstOrFail();
+
+        return view('employee.contracts', compact('record'));
+    }
+
+    public function insurance(Request $request): View
+    {
+        $record = $request->user()->employeeRecord()
+            ->with(['documents' => fn ($query) => $query->whereIn('category', ['bpjs', 'bpjs_tk'])->latest()])
+            ->firstOrFail();
+
+        return view('employee.insurance', compact('record'));
     }
 
     public function requestCorrection(Request $request, EmployeeDocument $document): RedirectResponse

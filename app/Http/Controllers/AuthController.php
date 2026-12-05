@@ -90,9 +90,12 @@ class AuthController extends Controller
         RateLimiter::clear($ipKey);
         $request->session()->regenerate();
 
-        $dashboard = match (Auth::user()->role) {
-            'hrd' => route('hrd.dashboard'),
-            'employee' => route('employee.dashboard'),
+        $authenticatedUser = Auth::user();
+        $dashboard = match (true) {
+            $authenticatedUser->role === 'hrd' => route('hrd.dashboard'),
+            $authenticatedUser->role === 'employee'
+                && $authenticatedUser->employeeRecord?->terminated_on?->lte(today()) => route('career.history'),
+            $authenticatedUser->role === 'employee' => route('employee.dashboard'),
             default => route('dashboard'),
         };
 

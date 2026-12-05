@@ -2,27 +2,22 @@
 
 @section('content')
     <div class="employee-portal">
-        <div class="breadcrumb"><a href="{{ route('home') }}">Portal karier</a><span>/</span><span>Absensi &amp; kontrak</span></div>
+        <div class="breadcrumb"><a href="{{ route('home') }}">Portal karier</a><span>/</span><span>Absensi</span></div>
         <section class="employee-welcome">
             <div>
                 <span class="section-kicker">PORTAL KARYAWAN</span>
                 <h1>Halo, {{ str(auth()->user()->name)->before(' ') }}<span class="heading-dot">.</span></h1>
-                <p>Informasi kerja, dokumen kontrak, dan arsip absensi tersimpan di sini.</p>
+                <p>Arsip absensi dan permintaan koreksi Anda tersimpan dengan aman di sini.</p>
             </div>
             <span class="employee-welcome-mark" aria-hidden="true">✦</span>
         </section>
 
-        <section class="employee-contract-card candidate-panel">
-            <div class="employee-contract-heading"><span class="section-kicker">INFORMASI KERJA</span><span class="employee-active-pill"><i></i> Karyawan</span></div>
+        <section class="employee-contract-card candidate-panel employee-attendance-summary">
+            <div class="employee-contract-heading"><span class="section-kicker">STATUS KERJA</span><span class="employee-active-pill"><i></i> Karyawan</span></div>
             <div class="employee-facts">
-                <div><span>Nama</span><strong>{{ auth()->user()->name }}</strong></div>
                 <div><span>Jabatan</span><strong>{{ $record->job_title }}</strong></div>
                 <div><span>Tanggal mulai</span><strong>{{ $record->started_on->translatedFormat('d M Y') }}</strong></div>
-                <div><span>Akhir kontrak</span><strong>{{ $record->contract_end_on?->translatedFormat('d M Y') ?? 'Belum diinformasikan' }}</strong></div>
             </div>
-            @if (! $record->documents->contains('category', 'contract') || ! $record->contract_end_on)
-                <p class="employee-prompt">Informasi atau berkas kontrak belum lengkap. <a href="mailto:{{ config('careers.hrd_email') }}?subject=Informasi%20kontrak%20kerja">Hubungi HRD untuk menanyakan detail kontrak</a>.</p>
-            @endif
         </section>
 
         @if ($errors->any())
@@ -30,17 +25,16 @@
         @endif
 
         <section class="employee-documents-section">
-            <div class="employee-section-heading"><div><span class="section-kicker">ARSIP PRIBADI</span><h2>Absensi &amp; dokumen kerja<span class="heading-dot">.</span></h2><p>PDF dapat dibuka dan dicetak langsung. Dokumen Excel/Word tersedia untuk diunduh.</p></div></div>
+            <div class="employee-section-heading"><div><span class="section-kicker">ARSIP PRIBADI</span><h2>Arsip absensi<span class="heading-dot">.</span></h2><p>PDF dapat dibuka dan dicetak langsung. Dokumen Excel/Word tersedia untuk diunduh.</p></div></div>
             <div class="employee-document-grid">
                 @forelse ($record->documents as $document)
                     @php
-                        $categoryLabels = ['attendance' => 'Arsip absensi', 'contract' => 'Kontrak / PKWT', 'other' => 'Berkas tambahan'];
                         $inlinePreview = in_array($document->mime_type, ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'], true);
                     @endphp
                     <article class="employee-document-card">
-                        <div class="employee-document-icon" aria-hidden="true">{{ $document->category === 'attendance' ? '◷' : ($document->category === 'contract' ? '▤' : '＋') }}</div>
+                        <div class="employee-document-icon" aria-hidden="true">◷</div>
                         <div class="employee-document-copy">
-                            <span class="employee-document-category">{{ $categoryLabels[$document->category] ?? 'Berkas' }}</span>
+                            <span class="employee-document-category">Arsip absensi</span>
                             <h3>{{ $document->title }}</h3>
                             @if ($document->period_start)
                                 <p>{{ $document->period_start->translatedFormat('d M Y') }} — {{ $document->period_end?->translatedFormat('d M Y') }}</p>
@@ -65,7 +59,7 @@
                         @endif
                     </article>
                 @empty
-                    <div class="employee-empty-state"><span aria-hidden="true">✧</span><h3>Belum ada arsip yang dibagikan</h3><p>Absensi atau dokumen kontrak akan tampil di sini setelah HRD mengunggahnya.</p><a href="mailto:{{ config('careers.hrd_email') }}?subject=Permintaan%20informasi%20arsip%20karyawan">Hubungi HRD</a></div>
+                    <div class="employee-empty-state"><span aria-hidden="true">✧</span><h3>Belum ada arsip absensi</h3><p>Arsip akan tampil di sini setelah HRD mengunggahnya.</p><a href="mailto:{{ config('careers.hrd_email') }}?subject=Permintaan%20arsip%20absensi">Hubungi HRD</a></div>
                 @endforelse
             </div>
         </section>

@@ -13,6 +13,7 @@ class EmployeeRecord extends Model
         'job_title',
         'started_on',
         'contract_end_on',
+        'terminated_on',
     ];
 
     protected function casts(): array
@@ -20,6 +21,7 @@ class EmployeeRecord extends Model
         return [
             'started_on' => 'date',
             'contract_end_on' => 'date',
+            'terminated_on' => 'date',
         ];
     }
 

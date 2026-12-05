@@ -24,23 +24,37 @@
         </section>
 
         <section class="dashboard-section hrd-section">
+            <div class="hrd-section-heading"><div><span class="section-kicker">STATUS HUBUNGAN KERJA</span><h2>Berakhirnya hubungan kerja</h2><p>Menu karyawan akan ditutup pada tanggal yang dicatat; riwayat karier tetap dapat diakses.</p></div></div>
+            @if ($record->terminated_on)
+                <p class="employee-no-corrections">Hubungan kerja berakhir pada {{ $record->terminated_on->translatedFormat('d M Y') }}.</p>
+            @else
+                <form class="employee-form-grid" method="POST" action="{{ route('hrd.employees.end-contract', $employee) }}" onsubmit="return confirm('Catat tanggal berakhirnya hubungan kerja? Akses menu karyawan akan ditutup pada tanggal tersebut.')">
+                    @csrf
+                    <label class="form-field"><span class="form-label">Tanggal berakhir</span><input class="form-control" name="terminated_on" type="date" min="{{ $record->started_on->format('Y-m-d') }}" value="{{ old('terminated_on') }}" required>@error('terminated_on')<span class="field-error">{{ $message }}</span>@enderror</label>
+                    <label class="form-field employee-form-wide"><span class="form-check"><input type="checkbox" name="confirm_termination" value="1" required @checked(old('confirm_termination'))> Saya memastikan tanggal berakhirnya hubungan kerja sudah benar.</span>@error('confirm_termination')<span class="field-error">{{ $message }}</span>@enderror</label>
+                    <div class="employee-form-actions"><button class="button button-outline button-small" type="submit">Catat akhir hubungan kerja</button></div>
+                </form>
+            @endif
+        </section>
+
+        <section class="dashboard-section hrd-section">
             <div class="hrd-section-heading"><div><span class="section-kicker">ARSIP PRIVAT</span><h2>Unggah dokumen kerja</h2><p>PDF dapat dibuka/cetak langsung. Excel dan Word diunduh untuk dibuka dengan aplikasi yang sesuai.</p></div></div>
             <form class="employee-form-grid" method="POST" action="{{ route('hrd.employees.documents.store', $employee) }}" enctype="multipart/form-data">
                 @csrf
-                <label class="form-field"><span class="form-label">Jenis dokumen</span><select class="form-control" name="category" required><option value="">Pilih jenis</option><option value="attendance" @selected(old('category') === 'attendance')>Arsip absensi</option><option value="contract" @selected(old('category') === 'contract')>Kontrak / PKWT</option><option value="other" @selected(old('category') === 'other')>Berkas tambahan</option></select>@error('category')<span class="field-error">{{ $message }}</span>@enderror</label>
+                <label class="form-field"><span class="form-label">Jenis dokumen</span><select class="form-control" name="category" required><option value="">Pilih jenis</option><option value="attendance" @selected(old('category') === 'attendance')>Arsip absensi</option><option value="contract" @selected(old('category') === 'contract')>Kontrak / PKWT</option><option value="bpjs" @selected(old('category') === 'bpjs')>BPJS Kesehatan</option><option value="bpjs_tk" @selected(old('category') === 'bpjs_tk')>BPJS Ketenagakerjaan</option><option value="other" @selected(old('category') === 'other')>Berkas tambahan</option></select>@error('category')<span class="field-error">{{ $message }}</span>@enderror</label>
                 <label class="form-field"><span class="form-label">Nama berkas</span><input class="form-control" name="title" value="{{ old('title') }}" required maxlength="160" placeholder="Contoh: Absensi November 2026">@error('title')<span class="field-error">{{ $message }}</span>@enderror</label>
                 <label class="form-field"><span class="form-label">Periode mulai (wajib untuk absensi)</span><input class="form-control" name="period_start" type="date" value="{{ old('period_start') }}">@error('period_start')<span class="field-error">{{ $message }}</span>@enderror</label>
                 <label class="form-field"><span class="form-label">Periode akhir (wajib untuk absensi)</span><input class="form-control" name="period_end" type="date" value="{{ old('period_end') }}">@error('period_end')<span class="field-error">{{ $message }}</span>@enderror</label>
-                <label class="form-field employee-form-wide"><span class="form-label">Pilih file</span><input class="form-control file-input" name="file" type="file" accept=".pdf,.xls,.xlsx,.csv,.doc,.docx" required><span class="form-hint">PDF, Excel (XLS/XLSX/CSV), atau Word (DOC/DOCX), maksimal 20 MB. File privat hanya dapat diakses karyawan terkait dan HRD.</span>@error('file')<span class="field-error">{{ $message }}</span>@enderror</label>
+                <label class="form-field employee-form-wide"><span class="form-label">Pilih file</span><input class="form-control file-input" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.xls,.xlsx,.csv,.doc,.docx" required><span class="form-hint">PDF, gambar, Excel, atau Word, maksimal 20 MB. File privat hanya dapat diakses karyawan terkait dan HRD.</span>@error('file')<span class="field-error">{{ $message }}</span>@enderror</label>
                 <div class="employee-form-actions"><button class="button button-primary button-small" type="submit">Simpan arsip privat</button></div>
             </form>
         </section>
 
         <section class="dashboard-section hrd-section">
-            <div class="hrd-section-heading"><div><span class="section-kicker">DOKUMEN KARYAWAN</span><h2>Arsip absensi &amp; kontrak</h2></div></div>
+            <div class="hrd-section-heading"><div><span class="section-kicker">DOKUMEN KARYAWAN</span><h2>Arsip absensi, kontrak &amp; BPJS</h2></div></div>
             <div class="hrd-employee-documents">
                 @forelse ($record->documents as $document)
-                    @php($categoryLabels = ['attendance' => 'Absensi', 'contract' => 'Kontrak / PKWT', 'other' => 'Berkas tambahan'])
+                    @php($categoryLabels = ['attendance' => 'Absensi', 'contract' => 'Kontrak / PKWT', 'bpjs' => 'BPJS Kesehatan', 'bpjs_tk' => 'BPJS Ketenagakerjaan', 'other' => 'Berkas tambahan'])
                     <article class="hrd-employee-document">
                         <div><span class="employee-document-category">{{ $categoryLabels[$document->category] ?? 'Dokumen' }}</span><strong>{{ $document->title }}</strong><small>{{ $document->original_name }} @if ($document->period_start) · {{ $document->period_start->format('d/m/Y') }}–{{ $document->period_end?->format('d/m/Y') }}@endif</small></div>
                         <div class="employee-document-actions">
@@ -49,6 +63,21 @@
                             @endif
                             <a href="{{ route('hrd.employees.documents.show', ['employee' => $employee, 'document' => $document, 'download' => 1]) }}">Unduh</a>
                         </div>
+                        <form class="employee-document-manage-form" method="POST" action="{{ route('hrd.employees.documents.update', ['employee' => $employee, 'document' => $document]) }}" enctype="multipart/form-data">
+                            @csrf
+                            @method('PUT')
+                            <label class="form-field"><span class="form-label">Kategori</span><select class="form-control" name="category" required>@foreach ($categoryLabels as $category => $label)<option value="{{ $category }}" @selected($document->category === $category)>{{ $label }}</option>@endforeach</select></label>
+                            <label class="form-field"><span class="form-label">Judul</span><input class="form-control" name="title" value="{{ $document->title }}" required maxlength="160"></label>
+                            <label class="form-field"><span class="form-label">Periode mulai</span><input class="form-control" name="period_start" type="date" value="{{ $document->period_start?->format('Y-m-d') }}"></label>
+                            <label class="form-field"><span class="form-label">Periode akhir</span><input class="form-control" name="period_end" type="date" value="{{ $document->period_end?->format('Y-m-d') }}"></label>
+                            <label class="form-field employee-form-wide"><span class="form-label">Ganti file (opsional)</span><input class="form-control file-input" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.xls,.xlsx,.csv,.doc,.docx"></label>
+                            <div class="employee-form-actions"><button class="button button-outline button-small" type="submit">Simpan perubahan</button></div>
+                        </form>
+                        <form method="POST" action="{{ route('hrd.employees.documents.destroy', ['employee' => $employee, 'document' => $document]) }}" onsubmit="return confirm('Hapus berkas ini secara permanen? Riwayat aktivitas akan tetap tersimpan.')">
+                            @csrf
+                            @method('DELETE')
+                            <button class="button button-outline button-small employee-document-delete" type="submit">Hapus berkas</button>
+                        </form>
                     </article>
                 @empty
                     <p class="employee-no-corrections">Belum ada dokumen yang diunggah.</p>

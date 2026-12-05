@@ -103,6 +103,22 @@ class HrdController extends Controller
         $application->update($data);
 
         if ($previousStatus !== $application->status) {
+            $statusLabels = [
+                'submitted' => 'Terkirim',
+                'under_review' => 'Sedang ditinjau',
+                'in_process' => 'Sedang diproses',
+                'shortlisted' => 'Tahap berikutnya',
+                'accepted' => 'Diterima',
+                'rejected' => 'Belum sesuai',
+            ];
+            $application->user->careerHistoryEvents()->create([
+                'application_id' => $application->id,
+                'actor_user_id' => $request->user()->id,
+                'event_type' => 'application_status',
+                'title' => 'Status lamaran diperbarui',
+                'description' => ($statusLabels[$previousStatus] ?? $previousStatus).' → '.($statusLabels[$application->status] ?? $application->status),
+                'occurred_at' => now(),
+            ]);
             $application->load(['user', 'careerListing']);
             Mail::to($application->user->email)->send(new ApplicationStatusUpdated($application));
         }

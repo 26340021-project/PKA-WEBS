@@ -9,7 +9,10 @@
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
     <script src="{{ asset('js/app.js') }}?v={{ filemtime(public_path('js/app.js')) }}" defer></script>
 </head>
-<body @class(['candidate-app-shell' => auth()->check() && auth()->user()->role === 'candidate'])>
+<body @class([
+    'candidate-app-shell' => auth()->check() && auth()->user()->role === 'candidate',
+    'employee-app-shell' => auth()->check() && auth()->user()->role === 'employee',
+])>
     <div class="page-shell">
         <header class="site-header">
             <a class="brand" href="{{ route('home') }}" aria-label="Beranda karier PT Putra Kusuma Agung">
@@ -28,7 +31,11 @@
                     @if (auth()->user()->role === 'hrd')
                         <a href="{{ route('hrd.dashboard') }}" @class(['is-active' => request()->routeIs('hrd.*')])>Dashboard HRD</a>
                     @elseif (auth()->user()->role === 'employee')
-                        <a href="{{ route('employee.dashboard') }}" @class(['is-active' => request()->routeIs('employee.*')])>Absensi &amp; Kontrak</a>
+                        @if (auth()->user()->employeeRecord?->terminated_on && ! auth()->user()->employeeRecord->terminated_on->isFuture())
+                            <a href="{{ route('career.history') }}" @class(['is-active' => request()->routeIs('career.history')])>Riwayat Karier</a>
+                        @else
+                            <a href="{{ route('employee.dashboard') }}" @class(['is-active' => request()->routeIs('employee.*')])>Portal Karyawan</a>
+                        @endif
                     @else
                         <a href="{{ route('dashboard') }}" @class(['is-active' => request()->routeIs('dashboard')])>Dashboard</a>
                         <a href="{{ route('profile.edit') }}" @class(['is-active' => request()->routeIs('profile.*')])>Profil &amp; CV</a>
@@ -97,14 +104,41 @@
                 <a @class(['candidate-bottom-nav-item', 'is-active' => request()->routeIs('candidate.recommendations')]) href="{{ route('candidate.recommendations') }}" @if (request()->routeIs('candidate.recommendations')) aria-current="page" @endif>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Zm7 12 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg><span>Untukmu</span>
                 </a>
+                <a @class(['candidate-bottom-nav-item', 'is-active' => request()->routeIs('career.history')]) href="{{ route('career.history') }}" @if (request()->routeIs('career.history')) aria-current="page" @endif>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Riwayat</span>
+                </a>
                 <a @class(['candidate-bottom-nav-item', 'is-active' => request()->routeIs('profile.*')]) href="{{ route('profile.edit') }}" @if (request()->routeIs('profile.*')) aria-current="page" @endif>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profil</span>
+                </a>
+            </nav>
+        @elseif (auth()->user()->role === 'employee' && auth()->user()->employeeRecord?->terminated_on && ! auth()->user()->employeeRecord->terminated_on->isFuture())
+            <nav class="candidate-bottom-nav employee-bottom-nav employee-terminated-nav" aria-label="Navigasi riwayat karier">
+                <a @class(['candidate-bottom-nav-item', 'is-active' => request()->routeIs('career.history')]) href="{{ route('career.history') }}" @if (request()->routeIs('career.history')) aria-current="page" @endif>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Riwayat</span>
+                </a>
+            </nav>
+        @elseif (auth()->user()->role === 'employee')
+            <nav class="candidate-bottom-nav employee-bottom-nav" aria-label="Navigasi karyawan">
+                <a @class(['candidate-bottom-nav-item', 'is-active' => request()->routeIs('employee.dashboard')]) href="{{ route('employee.dashboard') }}" @if (request()->routeIs('employee.dashboard')) aria-current="page" @endif>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM8 3v4m8-4v4M7 10h10m-10 4h3m2 0h3m-8 3h3"/></svg><span>Absensi</span>
+                </a>
+                <a @class(['candidate-bottom-nav-item', 'is-active' => request()->routeIs('employee.contracts')]) href="{{ route('employee.contracts') }}" @if (request()->routeIs('employee.contracts')) aria-current="page" @endif>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5m-9 4h6m-6 4h6"/></svg><span>Kontrak</span>
+                </a>
+                <a @class(['candidate-bottom-nav-item', 'is-active' => request()->routeIs('employee.insurance')]) href="{{ route('employee.insurance') }}" @if (request()->routeIs('employee.insurance')) aria-current="page" @endif>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v5c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6z"/><path d="M12 8v7m-3.5-3.5h7"/></svg><span>BPJS</span>
+                </a>
+                <a @class(['candidate-bottom-nav-item', 'is-active' => request()->routeIs('career.history')]) href="{{ route('career.history') }}" @if (request()->routeIs('career.history')) aria-current="page" @endif>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Riwayat</span>
+                </a>
+                <a @class(['candidate-bottom-nav-item', 'is-active' => request()->routeIs('employee.profile*')]) href="{{ route('employee.profile') }}" @if (request()->routeIs('employee.profile*')) aria-current="page" @endif>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profil</span>
                 </a>
             </nav>
         @endif
     @endauth
     @auth
-        @if (auth()->user()->role === 'candidate')
+        @if (in_array(auth()->user()->role, ['candidate', 'employee'], true))
             <div class="candidate-loading-layer" data-candidate-loading hidden aria-hidden="true">
                 <div class="candidate-loading-card" role="status" aria-live="polite">
                     <span class="candidate-loading-spinner" aria-hidden="true"></span>

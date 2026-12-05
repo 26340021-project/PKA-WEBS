@@ -1254,8 +1254,12 @@ class CareerPortalTest extends TestCase
             ->assertRedirect(route('employee.dashboard'));
         $this->actingAs($candidate->fresh())->get(route('employee.dashboard'))
             ->assertOk()
-            ->assertSee('Absensi &amp; dokumen kerja', false)
+            ->assertSee('Arsip absensi', false)
             ->assertSee('Staf Administrasi');
+        $this->get(route('employee.contracts'))->assertOk()->assertSee('Dokumen kontrak');
+        $this->get(route('employee.insurance'))->assertOk()->assertSee('BPJS Kesehatan');
+        $this->get(route('employee.profile'))->assertOk()->assertSee('Detail profil');
+        $this->get(route('career.history'))->assertOk()->assertSee('Riwayat karier');
         $this->get(route('employee.documents.show', $contractDocument))
             ->assertOk()
             ->assertHeader('Content-Disposition', 'inline; filename="kontrak.pdf"');
@@ -1340,6 +1344,105 @@ class CareerPortalTest extends TestCase
             'privacy_consent' => '1',
             'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
         ])->assertForbidden();
+    }
+
+    public function test_employee_can_manage_own_profile_and_view_hrd_managed_bpjs_archive(): void
+    {
+        Storage::fake('local');
+        $employee = User::factory()->create();
+        $employee->forceFill(['role' => 'employee'])->save();
+        $employee->employeeRecord()->create([
+            'job_title' => 'Staf Administrasi',
+            'started_on' => now()->subYear()->toDateString(),
+        ]);
+        $hrd = User::factory()->create();
+        $hrd->forceFill(['role' => 'hrd'])->save();
+
+        $this->actingAs($hrd)->post(route('hrd.employees.documents.store', $employee), [
+            'category' => 'bpjs',
+            'title' => 'Kartu BPJS Kesehatan',
+            'file' => UploadedFile::fake()->createWithContent('bpjs.pdf', '%PDF-1.4 bpjs'),
+        ])->assertRedirect(route('hrd.employees.show', $employee));
+        $document = $employee->fresh()->employeeRecord->documents()->firstOrFail();
+        $this->assertSame('bpjs', $document->category);
+
+        $this->actingAs($employee->fresh())->get(route('employee.insurance'))
+            ->assertOk()
+            ->assertSee('Kartu BPJS Kesehatan')
+            ->assertSee('Unduh berkas');
+        $this->get(route('employee.documents.show', $document))
+            ->assertOk()
+            ->assertHeader('Content-Disposition', 'inline; filename="bpjs.pdf"');
+
+        $this->put(route('employee.profile.update'), [
+            'phone' => '+628123456789',
+            'location' => 'Semarang',
+            'nik' => '1234567890123456',
+            'birth_place' => 'Semarang',
+            'birth_date' => '1995-08-03',
+            'gender' => 'female',
+            'address' => 'Jl. Contoh No. 10',
+        ])->assertRedirect(route('employee.profile'));
+        $this->assertSame('1234567890123456', $employee->fresh()->candidateProfile->nik);
+        $this->assertNotSame(
+            '1234567890123456',
+            DB::table('candidate_profiles')->where('user_id', $employee->id)->value('nik'),
+        );
+
+        $this->put(route('employee.profile.update'), [
+            'phone' => '',
+            'location' => '',
+            'nik' => '',
+            'birth_place' => '',
+            'birth_date' => '',
+            'gender' => '',
+            'address' => '',
+        ])->assertRedirect(route('employee.profile'));
+        $this->assertNull($employee->fresh()->candidateProfile->nik);
+        $this->assertSame('employee', $employee->fresh()->role);
+
+        $this->actingAs($hrd)->put(route('hrd.employees.documents.update', ['employee' => $employee, 'document' => $document]), [
+            'category' => 'bpjs_tk',
+            'title' => 'Arsip BPJS TK',
+        ])->assertRedirect(route('hrd.employees.show', $employee));
+        $this->actingAs($employee->fresh())->get(route('employee.insurance'))
+            ->assertOk()
+            ->assertSee('Arsip BPJS TK')
+            ->assertSee('BPJS Ketenagakerjaan');
+
+        $this->actingAs($hrd)->delete(route('hrd.employees.documents.destroy', ['employee' => $employee, 'document' => $document]))
+            ->assertRedirect(route('hrd.employees.show', $employee));
+        $this->assertDatabaseMissing('employee_documents', ['id' => $document->id]);
+        $this->assertDatabaseHas('career_history_events', [
+            'user_id' => $employee->id,
+            'event_type' => 'employee_document_deleted',
+        ]);
+        Storage::disk('local')->assertMissing($document->file_path);
+    }
+
+    public function test_terminated_employee_keeps_career_history_but_loses_employee_menu_access(): void
+    {
+        $employee = User::factory()->create();
+        $employee->forceFill(['role' => 'employee'])->save();
+        $record = $employee->employeeRecord()->create([
+            'job_title' => 'Staf',
+            'started_on' => now()->subYear()->toDateString(),
+        ]);
+        $hrd = User::factory()->create();
+        $hrd->forceFill(['role' => 'hrd'])->save();
+
+        $this->actingAs($hrd)->post(route('hrd.employees.end-contract', $employee), [
+            'terminated_on' => today()->toDateString(),
+            'confirm_termination' => '1',
+        ])->assertRedirect(route('hrd.employees.show', $employee));
+
+        $this->actingAs($employee->fresh())->get(route('employee.contracts'))->assertForbidden();
+        $this->get(route('dashboard'))->assertRedirect(route('career.history'));
+        $this->get(route('career.history'))
+            ->assertOk()
+            ->assertSee('Hubungan kerja berakhir')
+            ->assertSee('Riwayat karier');
+        $this->assertNotNull($record->fresh()->terminated_on);
     }
 
     public function test_candidate_photo_position_is_saved_and_rendered_on_profile(): void

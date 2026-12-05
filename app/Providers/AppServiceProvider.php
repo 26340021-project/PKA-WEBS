@@ -27,6 +27,14 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Gate::define('manage-hrd', fn (User $user): bool => $user->role === 'hrd');
-        Gate::define('employee', fn (User $user): bool => $user->role === 'employee');
+        Gate::define('employee', function (User $user): bool {
+            if ($user->role !== 'employee') {
+                return false;
+            }
+
+            $terminatedOn = $user->employeeRecord?->terminated_on;
+
+            return ! $terminatedOn || $terminatedOn->isFuture();
+        });
     }
 }

@@ -365,7 +365,7 @@ document.addEventListener('DOMContentLoaded', () => {
         window.clearTimeout(loadingTimeout);
     };
 
-    if (document.body.classList.contains('candidate-app-shell')) {
+    if (document.body.classList.contains('candidate-app-shell') || document.body.classList.contains('employee-app-shell')) {
         document.addEventListener('click', (event) => {
             if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             const link = event.target.closest('a[href]');

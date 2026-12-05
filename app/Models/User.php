@@ -73,4 +73,9 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasOne(EmployeeRecord::class);
     }
+
+    public function careerHistoryEvents(): HasMany
+    {
+        return $this->hasMany(CareerHistoryEvent::class);
+    }
 }

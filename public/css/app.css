@@ -1423,6 +1423,54 @@ textarea.form-control { min-height: 110px; resize: vertical; line-height: 1.7; }
 .candidate-delete-verification summary::after, .candidate-account-security summary::after { float: right; color: #8e202d; content: '+'; font-size: 15px; line-height: 1; }
 .candidate-delete-verification[open] summary::after, .candidate-account-security[open] summary::after { content: '−'; }
 .candidate-delete-verification > p, .candidate-account-security > p { margin: 8px 0 11px; color: #817a73; font-size: 10px; line-height: 1.6; }
+.employee-welcome { background: radial-gradient(circle at 88% 12%, rgba(245,198,70,.3), transparent 25%), linear-gradient(118deg, #541a24, #8e202d 64%, #bd333c); box-shadow: 0 18px 38px rgba(90,25,34,.18), inset 0 1px rgba(255,255,255,.16); }
+.employee-welcome .section-kicker { color: #f4d988; }
+.employee-welcome p { color: #f5e5e3; }
+.employee-welcome-mark { color: #f7df9b; border-color: #f7df9b55; }
+.employee-active-pill { color: #6d5113; border-color: #f0dfab; background: linear-gradient(145deg, #fffdf6, #fff5d9); }
+.employee-active-pill i { background: #ad8429; box-shadow: 0 0 0 4px #ad842920; }
+.employee-document-icon { color: var(--pka-red-deep); background: linear-gradient(145deg, #fff, var(--pka-gold-soft)); }
+.employee-document-actions a, .employee-empty-state a { color: var(--pka-red-deep); }
+.employee-empty-state { border-color: #dfcfc1; background: linear-gradient(145deg, #fffdfa, #faf6f0); }
+.employee-empty-state > span { color: var(--pka-red); }
+.employee-hrd-response { border-left-color: var(--pka-gold); background: #fffaf0; }
+.employee-private-note, .employee-profile-clear-note { margin: 16px 0; padding: 14px 16px; border: 1px solid #efdfb2; border-radius: 12px; color: #665328; background: linear-gradient(145deg, #fffdf6, #fff8e6); font-size: 12px; line-height: 1.65; }
+.employee-private-note p { margin: 4px 0 0; }
+.employee-profile-form .dashboard-section { margin: 0 0 20px; }
+.employee-profile-form .employee-form-actions { padding: 0 2px 20px; }
+.employee-document-manage-form { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.employee-document-manage-form .form-field { display: grid; gap: 5px; }
+.employee-document-manage-form .form-control { min-height: 38px; font-size: 12px; }
+.employee-document-delete { justify-self: end; color: var(--pka-red-deep); }
+.career-history-page { max-width: 860px; }
+.career-history-timeline { display: grid; gap: 24px; }
+.career-history-month h2 { margin: 0 0 14px; color: var(--pka-red-deep); font-family: var(--font-display); font-size: 18px; }
+.career-history-list { display: grid; gap: 0; margin-left: 8px; border-left: 1px solid #e5d6c6; }
+.career-history-event { position: relative; margin-left: 21px; padding: 0 0 22px; }
+.career-history-marker { position: absolute; top: 3px; left: -27px; width: 11px; height: 11px; border: 2px solid #fff; border-radius: 50%; background: var(--pka-red); box-shadow: 0 0 0 2px #e6c6a9; }
+.career-history-event time { color: #8e8177; font-size: 10px; font-weight: 700; }
+.career-history-event h3 { margin: 5px 0; color: var(--ink); font-size: 14px; }
+.career-history-event p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; white-space: pre-line; }
+.career-history-event .career-history-job { margin-bottom: 5px; color: var(--pka-red-deep); font-weight: 700; }
+@media (min-width: 761px) { .employee-bottom-nav { display: none; } }
+@media (max-width: 760px) {
+    body.employee-app-shell { min-height: 100vh; background: #f8f6f2; }
+    .employee-app-shell .page-shell { width: 100%; }
+    .employee-app-shell .site-header, .employee-app-shell .site-footer { display: none; }
+    .employee-app-shell main { min-height: 100vh; padding: 0 16px calc(92px + env(safe-area-inset-bottom)); }
+    .employee-app-shell .faq-chat-widget { right: 12px; bottom: calc(82px + env(safe-area-inset-bottom)); }
+    .employee-app-shell .faq-chat-panel { right: 0; }
+    .candidate-bottom-nav { grid-template-columns: repeat(5, minmax(0,1fr)); }
+    .employee-document-manage-form { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 390px) {
+    .employee-app-shell main { padding-right: 12px; padding-left: 12px; }
+    .candidate-bottom-nav { right: 8px; left: 8px; padding-right: 5px; padding-left: 5px; }
+    .candidate-bottom-nav-item span { font-size: 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .career-history-event, .employee-welcome-mark { animation: none; }
+}
 .candidate-delete-verification .form-label, .candidate-account-security .form-label { color: #4a423d; font-size: 10px; font-weight: 800; }
 .candidate-delete-verification .form-control, .candidate-account-security .form-control { border-color: #e9e1d8; border-radius: 9px; font-size: 11px; }
 .candidate-delete-verification .password-field, .candidate-account-security .password-field { max-width: 420px; }

@@ -3,8 +3,10 @@
 use App\Http\Controllers\ApplicationMessageController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CandidateProfileController;
+use App\Http\Controllers\CareerHistoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\EmployeeProfileController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\HrdCandidateController;
 use App\Http\Controllers\HrdChatController;
@@ -48,6 +50,7 @@ Route::middleware(['auth', 'active.account'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/dashboard/lamaran', [DashboardController::class, 'applications'])->name('candidate.applications');
     Route::get('/dashboard/rekomendasi', [DashboardController::class, 'recommendations'])->name('candidate.recommendations');
+    Route::get('/riwayat-karier', CareerHistoryController::class)->name('career.history');
     Route::get('/profile', [CandidateProfileController::class, 'edit'])->name('profile.edit');
     Route::post('/profile/edit/verify', [CandidateProfileController::class, 'verifyProfileEdit'])
         ->middleware('throttle:5,1')
@@ -64,7 +67,11 @@ Route::middleware(['auth', 'active.account'])->group(function () {
 });
 
 Route::middleware(['auth', 'active.account', 'can:employee'])->prefix('karyawan')->name('employee.')->group(function () {
-    Route::get('/absensi-kontrak', [EmployeeController::class, 'show'])->name('dashboard');
+    Route::get('/absensi', [EmployeeController::class, 'show'])->name('dashboard');
+    Route::get('/kontrak', [EmployeeController::class, 'contracts'])->name('contracts');
+    Route::get('/bpjs', [EmployeeController::class, 'insurance'])->name('insurance');
+    Route::get('/profil', [EmployeeProfileController::class, 'edit'])->name('profile');
+    Route::put('/profil', [EmployeeProfileController::class, 'update'])->name('profile.update');
     Route::get('/dokumen/{document}', [EmployeeController::class, 'document'])->name('documents.show');
     Route::post('/dokumen/{document}/koreksi', [EmployeeController::class, 'requestCorrection'])
         ->middleware('throttle:5,1')
@@ -106,6 +113,9 @@ Route::middleware(['auth', 'active.account', 'can:manage-hrd'])->prefix('hrd')->
     Route::post('/kandidat/{candidate}/promosikan', [HrdEmployeeController::class, 'promote'])->name('employees.promote');
     Route::put('/karyawan/{employee}', [HrdEmployeeController::class, 'update'])->name('employees.update');
     Route::post('/karyawan/{employee}/dokumen', [HrdEmployeeController::class, 'storeDocument'])->name('employees.documents.store');
+    Route::put('/karyawan/{employee}/dokumen/{document}', [HrdEmployeeController::class, 'updateDocument'])->name('employees.documents.update');
+    Route::delete('/karyawan/{employee}/dokumen/{document}', [HrdEmployeeController::class, 'destroyDocument'])->name('employees.documents.destroy');
+    Route::post('/karyawan/{employee}/akhiri-kontrak', [HrdEmployeeController::class, 'endContract'])->name('employees.end-contract');
     Route::get('/karyawan/{employee}/dokumen/{document}', [HrdEmployeeController::class, 'document'])->name('employees.documents.show');
     Route::put('/karyawan/{employee}/koreksi/{correction}', [HrdEmployeeController::class, 'respondToCorrection'])->name('employees.corrections.update');
 });

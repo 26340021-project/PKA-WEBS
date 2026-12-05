@@ -44,13 +44,23 @@ class JobApplicationController extends Controller
                 'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
             ])->save();
 
-            return Application::create([
+            $application = Application::create([
                 'user_id' => $request->user()->id,
                 'career_listing_id' => $careerListing->id,
                 'status' => 'submitted',
                 'cover_letter' => $data['cover_letter'],
                 'resume_path' => $profile->cv_file_path,
             ]);
+
+            $request->user()->careerHistoryEvents()->create([
+                'application_id' => $application->id,
+                'event_type' => 'application_submitted',
+                'title' => 'Lamaran dikirim',
+                'description' => 'Lamaran untuk posisi '.$careerListing->title.' berhasil diterima oleh sistem.',
+                'occurred_at' => now(),
+            ]);
+
+            return $application;
         });
 
         Mail::to(config('careers.hrd_email'))->send(new ApplicationSubmitted($application));
