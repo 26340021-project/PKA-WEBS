@@ -101,6 +101,15 @@ class AuthController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
+        if ($request->user()->role === 'candidate') {
+            $request->validate([
+                'current_password' => ['required', 'current_password'],
+            ], [
+                'current_password.required' => 'Masukkan kata sandi untuk keluar dari akun.',
+                'current_password.current_password' => 'Kata sandi yang dimasukkan tidak sesuai.',
+            ]);
+        }
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

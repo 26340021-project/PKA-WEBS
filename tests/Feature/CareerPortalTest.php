@@ -194,9 +194,27 @@ class CareerPortalTest extends TestCase
             'privacy_consent' => '1',
             'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
             'remove_certificate_document' => '1',
+            'current_password' => 'wrong-password',
+        ])->assertSessionHasErrors('current_password');
+        Storage::disk('local')->assertExists($certificatePath);
+
+        $this->put(route('profile.update'), [
+            'privacy_consent' => '1',
+            'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
+            'remove_certificate_document' => '1',
+            'current_password' => 'password',
         ])->assertRedirect(route('profile.edit'));
         Storage::disk('local')->assertMissing($certificatePath);
         $this->assertNull($candidate->fresh()->candidateProfile->certificate_file_path);
+
+        $this->put(route('profile.update'), [
+            'remove_certificate_document' => '1',
+            'certificate_document' => UploadedFile::fake()->createWithContent('sertifikat-baru.pdf', '%PDF-1.4 updated certificate'),
+        ])->assertRedirect(route('profile.edit'));
+        $replacementPath = $candidate->fresh()->candidateProfile->certificate_file_path;
+        $this->assertNotNull($replacementPath);
+        $this->assertNotSame($certificatePath, $replacementPath);
+        Storage::disk('local')->assertExists($replacementPath);
     }
 
     public function test_profile_submission_requires_consent_and_hrd_cannot_read_or_edit_unconsented_private_data(): void
@@ -409,6 +427,10 @@ class CareerPortalTest extends TestCase
             $response->assertSee('name="'.$field.'"', false);
         }
         $response->assertSee('name="work_history[0][company]"', false);
+        $response->assertSee('data-photo-crop', false)
+            ->assertSee('data-photo-zoom', false)
+            ->assertSee('data-photo-crop-stage', false)
+            ->assertSee('Sentuh lalu geser foto');
     }
 
     public function test_async_candidate_profile_upload_returns_json_success_and_validation_errors(): void
@@ -467,6 +489,58 @@ class CareerPortalTest extends TestCase
             ->assertDontSee('Lengkapi profilmu');
     }
 
+    public function test_complete_candidate_profile_is_read_only_until_password_is_verified(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('candidate-cvs/complete-cv.pdf', '%PDF-1.4 test');
+        $candidate = User::factory()->create();
+        $candidate->candidateProfile()->create([
+            'phone' => '+628123456789',
+            'location' => 'Semarang',
+            'headline' => 'Staf administrasi',
+            'summary' => 'Berpengalaman mengelola dokumen.',
+            'last_education' => 'D3 Administrasi',
+            'skills' => ['Administrasi'],
+            'experience' => 'Dua tahun pengalaman.',
+            'cv_file_path' => 'candidate-cvs/complete-cv.pdf',
+            'privacy_consent_at' => now(),
+            'privacy_notice_version' => CandidateProfile::PRIVACY_NOTICE_VERSION,
+        ]);
+        $this->actingAs($candidate);
+
+        $this->get(route('profile.edit'))
+            ->assertOk()
+            ->assertSee('candidate-profile-view')
+            ->assertSee('candidate-profile-view-photo')
+            ->assertSee('Edit profil')
+            ->assertSee('Dua tahun pengalaman.')
+            ->assertDontSee('data-async-upload');
+
+        $this->putJson(route('profile.update'), ['headline' => 'Tidak terverifikasi'])
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Sesi verifikasi berakhir. Verifikasi kata sandi kembali sebelum mengedit profil.');
+
+        $this->post(route('profile.edit.verify'), ['edit_password' => 'wrong-password'])
+            ->assertSessionHasErrors('edit_password');
+        $this->assertAuthenticatedAs($candidate);
+
+        $this->post(route('profile.edit.verify'), ['edit_password' => 'password'])
+            ->assertRedirect(route('profile.edit'));
+        $this->get(route('profile.edit'))
+            ->assertOk()
+            ->assertSee('data-async-upload')
+            ->assertSee('Simpan profil');
+
+        $this->put(route('profile.update'), ['headline' => 'Koordinator administrasi'])
+            ->assertRedirect(route('profile.edit'));
+        $this->assertSame('Koordinator administrasi', $candidate->fresh()->candidateProfile->headline);
+        $this->get(route('profile.edit'))
+            ->assertOk()
+            ->assertSee('candidate-profile-view')
+            ->assertSee('Koordinator administrasi')
+            ->assertDontSee('data-async-upload');
+    }
+
     public function test_candidate_navigation_pages_are_separate_and_restricted_to_candidates(): void
     {
         $candidate = User::factory()->create();
@@ -519,6 +593,37 @@ class CareerPortalTest extends TestCase
             ->assertSee('minlength="12"', false);
 
         $this->assertSame(2, substr_count($register->getContent(), 'data-password-toggle aria-controls='));
+    }
+
+    public function test_candidate_logout_requires_a_valid_password_but_other_roles_keep_their_logout_flow(): void
+    {
+        $candidate = User::factory()->create();
+
+        $this->actingAs($candidate)
+            ->post(route('logout'))
+            ->assertSessionHasErrors('current_password');
+        $this->assertAuthenticatedAs($candidate);
+
+        $this->post(route('logout'), ['current_password' => 'wrong-password'])
+            ->assertSessionHasErrors('current_password');
+        $this->assertAuthenticatedAs($candidate);
+
+        $profileResponse = $this->get(route('profile.edit'))
+            ->assertOk()
+            ->assertSee('Keamanan akun & keluar')
+            ->assertSee('Keluar dari akun')
+            ->assertSee('action="'.route('logout').'"', false);
+        $this->assertSame(1, substr_count($profileResponse->getContent(), 'action="'.route('logout').'"'));
+
+        $this->post(route('logout'), ['current_password' => 'password'])
+            ->assertRedirect(route('home'));
+        $this->assertGuest();
+
+        $hrd = User::factory()->create(['role' => 'hrd']);
+        $this->actingAs($hrd)
+            ->post(route('logout'))
+            ->assertRedirect(route('home'));
+        $this->assertGuest();
     }
 
     public function test_candidate_must_have_a_cv_before_applying_and_cannot_apply_twice(): void

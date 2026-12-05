@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CandidateProfile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -39,16 +40,7 @@ class DashboardController extends Controller
             && Storage::disk(config('filesystems.private'))->exists($profile->cv_file_path));
         $hasStoredPhoto = (bool) ($profile?->photo_path
             && Storage::disk(config('filesystems.private'))->exists($profile->photo_path));
-        $profileCompletionItems = [
-            ['label' => 'Nomor telepon', 'complete' => filled($profile?->phone)],
-            ['label' => 'Domisili', 'complete' => filled($profile?->location)],
-            ['label' => 'Headline profesional', 'complete' => filled($profile?->headline)],
-            ['label' => 'Ringkasan diri', 'complete' => filled($profile?->summary)],
-            ['label' => 'Pendidikan terakhir', 'complete' => filled($profile?->last_education)],
-            ['label' => 'Keahlian', 'complete' => ! empty($profile?->skills)],
-            ['label' => 'Pengalaman kerja', 'complete' => filled($profile?->experience)],
-            ['label' => 'CV', 'complete' => $hasStoredCv],
-        ];
+        $profileCompletionItems = CandidateProfile::completionItems($profile, $hasStoredCv);
         $missingProfileItems = array_values(array_filter(
             $profileCompletionItems,
             fn (array $item) => ! $item['complete'],

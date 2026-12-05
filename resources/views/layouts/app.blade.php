@@ -33,11 +33,13 @@
                         <a href="{{ route('dashboard') }}" @class(['is-active' => request()->routeIs('dashboard')])>Dashboard</a>
                         <a href="{{ route('profile.edit') }}" @class(['is-active' => request()->routeIs('profile.*')])>Profil &amp; CV</a>
                     @endif
-                    <span class="nav-user">{{ auth()->user()->name }}</span>
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button class="button button-outline button-small" type="submit">Keluar</button>
-                    </form>
+                    @if (auth()->user()->role !== 'candidate')
+                        <span class="nav-user">{{ auth()->user()->name }}</span>
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button class="button button-outline button-small" type="submit">Keluar</button>
+                        </form>
+                    @endif
                 @else
                     <a href="{{ route('login') }}" @class(['is-active' => request()->routeIs('login')])>Masuk</a>
                     <a class="button button-primary button-small" href="{{ route('register') }}">Buat akun <span aria-hidden="true">↗</span></a>

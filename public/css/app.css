@@ -1356,13 +1356,9 @@ textarea.form-control { min-height: 110px; resize: vertical; line-height: 1.7; }
 @media (max-width: 760px) {
     body.candidate-app-shell { min-height: 100vh; background: #f8f6f2; }
     .candidate-app-shell .page-shell { width: 100%; }
-    .candidate-app-shell .site-header { min-height: 67px; padding: 0 16px; border-bottom-color: #ebe6df; background: rgba(255,253,250,.96); }
-    .candidate-app-shell .brand img { width: 44px; height: 32px; }
-    .candidate-app-shell .brand-copy strong { font-size: 9px; }
-    .candidate-app-shell .brand-copy small { font-size: 7px; }
-    .candidate-app-shell main { min-height: calc(100vh - 67px); padding: 0 16px calc(92px + env(safe-area-inset-bottom)); }
+    .candidate-app-shell .site-header { display: none; }
+    .candidate-app-shell main { min-height: 100vh; padding: 0 16px calc(92px + env(safe-area-inset-bottom)); }
     .candidate-app-shell .site-footer { display: none; }
-    .candidate-app-shell .main-nav { top: 61px; }
     .candidate-dashboard { padding-bottom: 0; }
     .candidate-mobile-header { margin: 18px 0 14px; }
     .candidate-mobile-header h1 { font-size: 24px; }
@@ -1373,7 +1369,7 @@ textarea.form-control { min-height: 110px; resize: vertical; line-height: 1.7; }
     .candidate-stat-icon { width: 32px; height: 32px; flex-basis: 32px; border-radius: 10px; }
     .candidate-stat-tile small { font-size: 6px; }
     .candidate-stat-tile strong { font-size: 18px; }
-    .candidate-app-page { min-height: calc(100vh - 120px); padding: 19px 0 0; }
+    .candidate-app-page { min-height: calc(100vh - 53px); padding: 19px 0 0; }
     .candidate-page-heading { margin-bottom: 13px; padding: 20px 17px; border-radius: 16px; }
     .candidate-page-heading h1 { font-size: clamp(26px, 7vw, 34px); }
     .candidate-page-heading p { font-size: 10px; line-height: 1.6; }
@@ -1408,4 +1404,101 @@ textarea.form-control { min-height: 110px; resize: vertical; line-height: 1.7; }
     .candidate-loading-layer { animation: none; }
     .candidate-loading-spinner { animation-duration: 1.8s; }
     .candidate-loading-progress > span { transition: none; }
+}
+.candidate-delete-verification, .candidate-account-security { margin: 0 0 12px; padding: 14px 16px; border: 1px solid #eadfd2; border-radius: 13px; background: linear-gradient(145deg, #fffdfa, #faf6f0); }
+.candidate-delete-verification[open], .candidate-account-security[open] { border-color: #ddc9b0; box-shadow: 0 8px 18px rgba(43,27,20,.05); }
+.candidate-delete-verification summary, .candidate-account-security summary { color: #49372e; font-size: 11px; font-weight: 800; cursor: pointer; list-style: none; }
+.candidate-delete-verification summary::-webkit-details-marker, .candidate-account-security summary::-webkit-details-marker { display: none; }
+.candidate-delete-verification summary::after, .candidate-account-security summary::after { float: right; color: #8e202d; content: '+'; font-size: 15px; line-height: 1; }
+.candidate-delete-verification[open] summary::after, .candidate-account-security[open] summary::after { content: '−'; }
+.candidate-delete-verification > p, .candidate-account-security > p { margin: 8px 0 11px; color: #817a73; font-size: 10px; line-height: 1.6; }
+.candidate-delete-verification .form-label, .candidate-account-security .form-label { color: #4a423d; font-size: 10px; font-weight: 800; }
+.candidate-delete-verification .form-control, .candidate-account-security .form-control { border-color: #e9e1d8; border-radius: 9px; font-size: 11px; }
+.candidate-delete-verification .password-field, .candidate-account-security .password-field { max-width: 420px; }
+.candidate-delete-verification .field-error, .candidate-account-security .field-error { display: block; margin-top: 5px; }
+.candidate-account-security { margin-top: 16px; }
+.candidate-account-security form { display: grid; justify-items: start; gap: 8px; margin-top: 9px; }
+.candidate-account-security .password-field { width: 100%; }
+.candidate-account-security .candidate-logout-button { min-height: 39px; border-color: #e2c6c3; border-radius: 9px; color: #8e202d; font-size: 10px; }
+.candidate-account-security .candidate-logout-button:hover { color: #fff; background: #8e202d; }
+@media (max-width: 760px) {
+    .candidate-account-security, .candidate-delete-verification { padding: 13px; border-radius: 12px; }
+    .candidate-account-security .candidate-logout-button { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .candidate-header-search, .candidate-progress-footer > a span { transition: none; }
+}
+.candidate-photo-editor { display: grid; grid-template-columns: minmax(210px, 250px) minmax(220px, 1fr); align-items: center; gap: 20px; margin-top: 13px; padding: 16px; border: 1px solid #eee6dc; border-radius: 15px; background: linear-gradient(145deg, #fff, #fcf8f2); }
+.candidate-photo-crop-stage { position: relative; width: min(100%, 250px); aspect-ratio: 1; justify-self: center; overflow: hidden; border: 1px solid rgba(255,255,255,.9); border-radius: 19px; background: radial-gradient(circle at 50% 30%, #fff, #eee6dd); box-shadow: 0 12px 25px rgba(43,27,20,.14), inset 0 1px #fff; touch-action: none; user-select: none; }
+.candidate-photo-crop-image { position: absolute; z-index: 1; display: block; max-width: none; object-fit: fill; pointer-events: none; user-select: none; }
+.candidate-photo-crop-image[hidden], .candidate-photo-crop-empty[hidden] { display: none !important; }
+.candidate-photo-crop-grid { position: absolute; z-index: 2; inset: 9px; border: 1px solid rgba(255,255,255,.8); border-radius: 13px; background: linear-gradient(90deg, transparent 32.9%, rgba(255,255,255,.55) 33.2%, transparent 33.5%, transparent 66.2%, rgba(255,255,255,.55) 66.5%, transparent 66.8%), linear-gradient(0deg, transparent 32.9%, rgba(255,255,255,.55) 33.2%, transparent 33.5%, transparent 66.2%, rgba(255,255,255,.55) 66.5%, transparent 66.8%); box-shadow: 0 0 0 999px rgba(34,22,18,.08); pointer-events: none; }
+.candidate-photo-crop-empty { position: absolute; inset: 0; z-index: 1; display: grid; align-content: center; justify-items: center; gap: 5px; padding: 20px; color: #71665e; text-align: center; }
+.candidate-photo-crop-empty > span { width: 43px; height: 43px; display: grid; place-items: center; border: 1px solid #ead8bd; border-radius: 14px; color: #9b5749; background: #fff; font-size: 24px; }
+.candidate-photo-crop-empty strong { font-family: var(--font-display); font-size: 11px; }
+.candidate-photo-crop-empty small { color: #938b83; font-size: 9px; line-height: 1.5; }
+.candidate-photo-crop-tag { position: absolute; z-index: 3; right: 14px; bottom: 14px; padding: 5px 8px; border: 1px solid rgba(255,255,255,.55); border-radius: 99px; color: #fff; background: rgba(36,25,23,.5); backdrop-filter: blur(7px); font-size: 7px; font-weight: 800; letter-spacing: .13em; pointer-events: none; }
+.candidate-photo-editor-controls { display: grid; gap: 9px; min-width: 0; }
+.candidate-photo-zoom-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.candidate-photo-zoom-heading .form-label { margin: 0; }
+.candidate-photo-zoom-heading output { color: #8e202d; font-size: 10px; font-weight: 800; }
+.candidate-photo-zoom-control { display: grid; grid-template-columns: 31px minmax(0,1fr) 31px; align-items: center; gap: 9px; }
+.candidate-photo-zoom-control input { width: 100%; accent-color: #8e202d; }
+.candidate-photo-zoom-button { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid #eadfd2; border-radius: 10px; color: #8e202d; background: #fff; font-size: 16px; font-weight: 700; transition: background .18s ease, transform .18s ease; }
+.candidate-photo-zoom-button:hover { background: #f8eee9; transform: translateY(-1px); }
+.candidate-photo-reset { justify-self: start; padding: 5px 0; border: 0; color: #8e202d; background: transparent; font-size: 9px; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.candidate-photo-editor-controls > p { margin: 0; color: #8d877f; font-size: 9px; line-height: 1.55; }
+.candidate-profile-view { max-width: 900px; min-height: calc(100vh - 150px); margin: 0 auto; padding: 22px 0 50px; }
+.candidate-profile-view-card { overflow: hidden; border: 1px solid rgba(106,73,55,.1); border-radius: 23px; background: linear-gradient(145deg, #fff, #fffdfa); box-shadow: 0 16px 38px rgba(43,27,20,.07), inset 0 1px #fff; animation: candidate-profile-enter .45s ease both; }
+.candidate-profile-view-hero { display: grid; justify-items: center; padding: 31px 25px 22px; border-bottom: 1px solid #f0ebe5; background: radial-gradient(circle at 50% 0, rgba(237,195,76,.15), transparent 44%), linear-gradient(145deg, #fff, #fcf8f2); text-align: center; }
+.candidate-profile-view-photo { width: 126px; height: 126px; display: block; margin-bottom: 13px; border: 5px solid #fff; border-radius: 50%; object-fit: cover; object-position: center; background: linear-gradient(145deg, #a8463d, #541925); box-shadow: 0 12px 28px rgba(63,32,28,.19), 0 0 0 1px #ecdfd2; animation: candidate-profile-enter .5s ease both; }
+.candidate-profile-view-initial { display: grid; place-items: center; color: #fff; font-family: var(--font-display); font-size: 43px; font-weight: 800; }
+.candidate-profile-view-badge { display: inline-flex; align-items: center; gap: 5px; margin-bottom: 9px; padding: 5px 10px; border: 1px solid #cfe2d4; border-radius: 99px; color: #326247; background: #f1f8f2; font-size: 8px; font-weight: 800; }
+.candidate-profile-view-badge > span { width: 14px; height: 14px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: #43835d; font-size: 9px; }
+.candidate-profile-view-hero .section-kicker { color: #a8463d; font-size: 8px; font-weight: 800; letter-spacing: .16em; }
+.candidate-profile-view-hero h1 { margin: 3px 0 1px; font-family: var(--font-display); font-size: clamp(24px, 4vw, 31px); font-weight: 800; letter-spacing: -.055em; }
+.candidate-profile-view-hero > p { margin: 0; color: #817a73; font-size: 11px; }
+.candidate-profile-edit-guard { display: grid; justify-items: center; margin: 17px auto 0; }
+.candidate-profile-edit-guard > summary { min-height: 41px; padding: 0 19px; border-radius: 11px; font-size: 10px; cursor: pointer; list-style: none; }
+.candidate-profile-edit-guard > summary::-webkit-details-marker { display: none; }
+.candidate-profile-edit-guard > form { width: min(100% - 32px, 390px); display: grid; gap: 8px; margin-top: 12px; padding: 16px; border: 1px solid #eee5db; border-radius: 13px; background: rgba(255,255,255,.86); text-align: left; animation: candidate-completion-enter .25s ease both; }
+.candidate-profile-edit-guard > form p { margin: 0 0 2px; color: #817a73; font-size: 10px; line-height: 1.55; }
+.candidate-profile-edit-guard .form-label { margin: 0; font-size: 9px; font-weight: 800; }
+.candidate-profile-edit-guard .form-control { min-height: 41px; border-radius: 9px; font-size: 11px; }
+.candidate-profile-verify-button { min-height: 39px; margin-top: 3px; border-radius: 9px; font-size: 10px; }
+.candidate-profile-view-details { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; padding: 22px; }
+.candidate-profile-view-section { min-width: 0; padding: 16px; border: 1px solid #f0ebe5; border-radius: 15px; background: rgba(255,255,255,.76); }
+.candidate-profile-view-section-heading { display: flex; align-items: center; gap: 8px; margin-bottom: 11px; }
+.candidate-profile-view-section-heading > span { width: 27px; height: 27px; display: grid; place-items: center; border-radius: 9px; color: #9b5749; background: #f8eee9; font-size: 13px; }
+.candidate-profile-view-section-heading h2 { margin: 0; font-family: var(--font-display); font-size: 12px; font-weight: 800; letter-spacing: -.02em; }
+.candidate-profile-view-section dl { display: grid; gap: 9px; margin: 0; }
+.candidate-profile-view-section dl > div { display: grid; grid-template-columns: minmax(90px, .7fr) minmax(0,1.3fr); gap: 10px; align-items: start; }
+.candidate-profile-view-section dt { color: #918a82; font-size: 9px; }
+.candidate-profile-view-section dd { margin: 0; color: #4a423d; font-size: 10px; font-weight: 700; overflow-wrap: anywhere; }
+.candidate-profile-view-summary { margin: 0; color: #69615a; font-size: 10px; line-height: 1.75; white-space: pre-line; }
+.candidate-profile-view-work { display: grid; gap: 8px; margin-bottom: 10px; }
+.candidate-profile-view-work article { display: grid; gap: 3px; padding: 9px 10px; border-left: 2px solid #d5aa80; border-radius: 0 8px 8px 0; background: #fffaf5; }
+.candidate-profile-view-work strong { color: #4a423d; font-size: 10px; }
+.candidate-profile-view-work span { color: #817a73; font-size: 9px; }
+.candidate-profile-view-skills { display: flex; flex-wrap: wrap; gap: 6px; }
+.candidate-profile-view-skills span { padding: 5px 9px; border: 1px solid #ebdfd2; border-radius: 99px; color: #685247; background: #fffaf3; font-size: 9px; font-weight: 700; }
+.candidate-profile-view-documents { display: grid; gap: 8px; }
+.candidate-profile-view-documents > span { display: flex; align-items: center; justify-content: space-between; gap: 9px; color: #7d756e; font-size: 9px; }
+.candidate-profile-view-documents b { color: #4a423d; font-size: 9px; }
+.candidate-profile-view .candidate-account-security { max-width: 900px; }
+@media (max-width: 760px) {
+    .candidate-photo-editor { grid-template-columns: minmax(0,1fr); gap: 13px; padding: 12px; }
+    .candidate-photo-crop-stage { width: min(100%, 280px); }
+    .candidate-photo-editor-controls { gap: 8px; }
+    .candidate-profile-view { min-height: calc(100vh - 100px); padding: 16px 0 0; }
+    .candidate-profile-view-card { border-radius: 18px; }
+    .candidate-profile-view-hero { padding: 23px 15px 17px; }
+    .candidate-profile-view-photo { width: 108px; height: 108px; }
+    .candidate-profile-view-details { grid-template-columns: minmax(0,1fr); gap: 9px; padding: 13px; }
+    .candidate-profile-view-section { padding: 13px; border-radius: 12px; }
+    .candidate-profile-view .candidate-account-security { margin: 12px 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .candidate-profile-view-card, .candidate-profile-view-photo, .candidate-profile-edit-guard > form { animation: none; }
+    .candidate-photo-zoom-button { transition: none; }
 }

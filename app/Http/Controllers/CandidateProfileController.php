@@ -15,8 +15,12 @@ use RuntimeException;
 
 class CandidateProfileController extends Controller
 {
+    private const PROFILE_EDIT_VERIFICATION_TTL = 600;
+
     public function edit(Request $request): View
     {
+        abort_unless($request->user()->role === 'candidate', 403);
+
         $storedProfile = $request->user()->candidateProfile;
         $profile = $storedProfile ? clone $storedProfile : null;
         $unreadableSensitiveFields = [];
@@ -43,12 +47,39 @@ class CandidateProfileController extends Controller
             $storedFiles[$input] = $this->storedFileExists($profile?->{$column});
         }
 
+        $profileCompletionItems = CandidateProfile::completionItems($profile, $storedFiles['cv']);
+        $missingProfileItems = array_values(array_filter(
+            $profileCompletionItems,
+            fn (array $item) => ! $item['complete'],
+        ));
+        if ($missingProfileItems === [] && ! $this->hasVerifiedProfileEdit($request)) {
+            return view('candidate.profile-show', compact('profile', 'storedFiles'));
+        }
+
         return view('candidate.profile', compact(
             'profile',
             'unreadableSensitiveFields',
             'requiresPrivacyConsent',
             'storedFiles',
         ));
+    }
+
+    public function verifyProfileEdit(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->role === 'candidate', 403);
+
+        $request->validate([
+            'edit_password' => ['required', 'current_password'],
+        ], [
+            'edit_password.required' => 'Masukkan kata sandi untuk mengedit profil.',
+            'edit_password.current_password' => 'Kata sandi yang dimasukkan tidak sesuai.',
+        ]);
+
+        abort_unless($this->isProfileComplete($request->user()->candidateProfile), 403);
+
+        $request->session()->put('candidate_profile_edit_verified_at', now()->timestamp);
+
+        return redirect()->route('profile.edit')->with('status', 'Kata sandi terverifikasi. Kamu dapat mengedit profil selama 10 menit.');
     }
 
     public function acceptPrivacyNotice(Request $request): JsonResponse
@@ -85,10 +116,40 @@ class CandidateProfileController extends Controller
     public function update(Request $request): JsonResponse|RedirectResponse
     {
         $user = $request->user();
+        abort_unless($user->role === 'candidate', 403);
+
         $profile = $user->candidateProfile;
+        if ($this->isProfileComplete($profile) && ! $this->hasVerifiedProfileEdit($request)) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Sesi verifikasi berakhir. Verifikasi kata sandi kembali sebelum mengedit profil.',
+                ], 403);
+            }
+
+            return redirect()->route('profile.edit')->withErrors([
+                'current_password' => 'Verifikasi kata sandi kembali sebelum mengedit profil.',
+            ]);
+        }
         $hasCurrentConsent = $profile?->privacy_consent_at
             && $profile->privacy_notice_version === CandidateProfile::PRIVACY_NOTICE_VERSION;
+        $removableFiles = [
+            'remove_cv' => ['input' => 'cv', 'path' => $profile?->cv_file_path],
+            'remove_photo' => ['input' => 'photo', 'path' => $profile?->photo_path],
+            'remove_ktp_document' => ['input' => 'ktp_document', 'path' => $profile?->ktp_file_path],
+            'remove_diploma_document' => ['input' => 'diploma_document', 'path' => $profile?->diploma_file_path],
+            'remove_certificate_document' => ['input' => 'certificate_document', 'path' => $profile?->certificate_file_path],
+            'remove_other_document' => ['input' => 'other_document', 'path' => $profile?->other_file_path],
+        ];
+        $requiresDeleteVerification = collect($removableFiles)->contains(
+            fn (array $file, string $removeInput): bool => $request->boolean($removeInput)
+                && ! $request->hasFile($file['input'])
+                && filled($file['path']),
+        );
         $data = $request->validate([
+            'current_password' => [
+                $requiresDeleteVerification ? 'required' : 'nullable',
+                'current_password',
+            ],
             'privacy_consent' => [$hasCurrentConsent ? 'sometimes' : 'accepted'],
             'privacy_notice_version' => [
                 $hasCurrentConsent ? 'sometimes' : 'required',
@@ -132,7 +193,11 @@ class CandidateProfileController extends Controller
             'remove_diploma_document' => ['sometimes', 'boolean'],
             'remove_certificate_document' => ['sometimes', 'boolean'],
             'remove_other_document' => ['sometimes', 'boolean'],
+        ], [
+            'current_password.required' => 'Masukkan kata sandi untuk menghapus berkas.',
+            'current_password.current_password' => 'Kata sandi yang dimasukkan tidak sesuai.',
         ]);
+        unset($data['current_password']);
 
         $unreadableSensitiveFields = [];
         foreach ($this->encryptedFields() as $field) {
@@ -286,6 +351,8 @@ class CandidateProfileController extends Controller
             Storage::disk(config('filesystems.private'))->delete($previousDocumentPath);
         }
 
+        $request->session()->forget('candidate_profile_edit_verified_at');
+
         if ($request->expectsJson()) {
             return response()->json([
                 'message' => 'Profil dan berkas berhasil diperbarui.',
@@ -298,6 +365,8 @@ class CandidateProfileController extends Controller
 
     public function downloadCv(Request $request)
     {
+        abort_unless($request->user()->role === 'candidate', 403);
+
         $path = $request->user()->candidateProfile?->cv_file_path;
         abort_unless($path && Storage::disk(config('filesystems.private'))->exists($path), 404);
 
@@ -314,6 +383,8 @@ class CandidateProfileController extends Controller
 
     public function photo(Request $request)
     {
+        abort_unless($request->user()->role === 'candidate', 403);
+
         $path = $request->user()->candidateProfile?->photo_path;
         abort_unless($path && Storage::disk(config('filesystems.private'))->exists($path), 404);
 
@@ -342,5 +413,27 @@ class CandidateProfileController extends Controller
     private function storedFileExists(?string $path): bool
     {
         return filled($path) && Storage::disk(config('filesystems.private'))->exists($path);
+    }
+
+    private function isProfileComplete(?CandidateProfile $profile): bool
+    {
+        return array_filter(
+            CandidateProfile::completionItems($profile, $this->storedFileExists($profile?->cv_file_path)),
+            fn (array $item) => ! $item['complete'],
+        ) === [];
+    }
+
+    private function hasVerifiedProfileEdit(Request $request): bool
+    {
+        $verifiedAt = $request->session()->get('candidate_profile_edit_verified_at');
+        if (! is_numeric($verifiedAt)
+            || $verifiedAt > now()->timestamp
+            || now()->timestamp - (int) $verifiedAt > self::PROFILE_EDIT_VERIFICATION_TTL) {
+            $request->session()->forget('candidate_profile_edit_verified_at');
+
+            return false;
+        }
+
+        return true;
     }
 }

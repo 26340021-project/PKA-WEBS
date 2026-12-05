@@ -6,9 +6,9 @@
         <section class="profile-page-heading candidate-profile-heading">
             <div class="candidate-profile-heading-copy"><span class="section-kicker">PROFIL KANDIDAT</span><h1>Ceritakan tentang dirimu<span class="heading-dot">.</span></h1><p>Informasi ini membantu tim rekrutmen mengenal pengalaman dan keahlianmu.</p></div>
             @if ($storedFiles['photo'])
-                <img class="profile-avatar candidate-profile-avatar" data-photo-position-preview style="object-position: {{ $profile?->photo_position_x ?? 50 }}% {{ $profile?->photo_position_y ?? 50 }}%" src="{{ route('profile.photo') }}" alt="Foto profil {{ auth()->user()->name }}">
+                <img class="profile-avatar candidate-profile-avatar" data-photo-position-preview data-original-src="{{ route('profile.photo') }}" style="object-position: {{ $profile?->photo_position_x ?? 50 }}% {{ $profile?->photo_position_y ?? 50 }}%" src="{{ route('profile.photo') }}" alt="Foto profil {{ auth()->user()->name }}">
             @else
-                <div class="profile-avatar candidate-profile-avatar">{{ str(auth()->user()->name)->substr(0, 1)->upper() }}</div>
+                <div class="profile-avatar candidate-profile-avatar" data-photo-position-fallback>{{ str(auth()->user()->name)->substr(0, 1)->upper() }}</div>
                 <img class="profile-avatar candidate-profile-avatar" data-photo-position-preview alt="Pratinjau foto profil" style="display:none;object-position: {{ $profile?->photo_position_x ?? 50 }}% {{ $profile?->photo_position_y ?? 50 }}%">
             @endif
         </section>
@@ -50,8 +50,34 @@
                     <div class="form-field"><label class="form-label" for="nik">No. NIK / KTP</label><input class="form-control" id="nik" name="nik" inputmode="numeric" maxlength="16" value="{{ old('nik', $profile?->nik) }}" placeholder="16 digit NIK"><span class="form-hint">NIK dienkripsi saat disimpan.</span>@error('nik')<span class="field-error">{{ $message }}</span>@enderror</div>
                     <div class="form-field"><label class="form-label" for="gender">Jenis kelamin</label><select class="form-control" id="gender" name="gender"><option value="">Pilih jenis kelamin</option><option value="male" @selected(old('gender', $profile?->gender) === 'male')>Laki-laki</option><option value="female" @selected(old('gender', $profile?->gender) === 'female')>Perempuan</option><option value="undisclosed" @selected(old('gender', $profile?->gender) === 'undisclosed')>Tidak ingin menyebutkan</option></select>@error('gender')<span class="field-error">{{ $message }}</span>@enderror</div>
                     <div class="form-field form-field-wide"><label class="form-label" for="address">Alamat lengkap</label><textarea class="form-control" id="address" name="address" rows="3" maxlength="1000" autocomplete="street-address">{{ old('address', $profile?->address) }}</textarea>@error('address')<span class="field-error">{{ $message }}</span>@enderror</div>
-                    <div class="form-field form-field-wide"><label class="form-label" for="photo">Foto profil (opsional)</label><input class="form-control file-input" id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" data-photo-position-file><span class="form-hint">JPG, PNG, atau WebP. Maksimal 3 MB; foto hanya terlihat di portal saat masuk.</span>@if ($profile?->photo_path && ! $storedFiles['photo'])<span class="form-hint">Foto sebelumnya tidak tersedia. Silakan unggah ulang jika masih ingin menggunakannya.</span>@endif @if ($storedFiles['photo'])<label class="privacy-consent-check"><input type="checkbox" name="remove_photo" value="1"><span>Hapus foto profil (diabaikan jika foto pengganti diunggah).</span></label>@endif @error('photo')<span class="field-error">{{ $message }}</span>@enderror</div>
-                    <div class="form-field form-field-wide"><span class="form-label">Atur posisi foto</span><label class="photo-position-control">Horizontal <input type="range" name="photo_position_x" min="0" max="100" value="{{ old('photo_position_x', $profile?->photo_position_x ?? 50) }}" data-photo-position-x><output>{{ old('photo_position_x', $profile?->photo_position_x ?? 50) }}%</output></label><label class="photo-position-control">Vertikal <input type="range" name="photo_position_y" min="0" max="100" value="{{ old('photo_position_y', $profile?->photo_position_y ?? 50) }}" data-photo-position-y><output>{{ old('photo_position_y', $profile?->photo_position_y ?? 50) }}%</output></label><span class="form-hint">Geser untuk memilih bagian foto yang terlihat, lalu simpan profil.</span></div>
+                    <div class="form-field form-field-wide candidate-photo-field">
+                        <label class="form-label" for="photo">Foto profil (opsional)</label>
+                        <input class="form-control file-input" id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" data-photo-position-file>
+                        <span class="form-hint">JPG, PNG, atau WebP. Maksimal 3 MB; foto hanya terlihat di portal saat masuk.</span>
+                        @if ($profile?->photo_path && ! $storedFiles['photo'])<span class="form-hint">Foto sebelumnya tidak tersedia. Silakan unggah ulang jika masih ingin menggunakannya.</span>@endif
+                        @if ($storedFiles['photo'])<label class="privacy-consent-check"><input type="checkbox" name="remove_photo" value="1" data-candidate-remove><span>Hapus foto profil (diabaikan jika foto pengganti diunggah).</span></label>@endif
+                        @error('photo')<span class="field-error">{{ $message }}</span>@enderror
+                        <div class="candidate-photo-editor" data-photo-crop data-original-x="{{ old('photo_position_x', $profile?->photo_position_x ?? 50) }}" data-original-y="{{ old('photo_position_y', $profile?->photo_position_y ?? 50) }}">
+                            <div class="candidate-photo-crop-stage" data-photo-crop-stage aria-label="Pratinjau area potong foto. Seret foto untuk mengatur posisinya.">
+                                <img class="candidate-photo-crop-image" data-photo-crop-image data-original-src="{{ $storedFiles['photo'] ? route('profile.photo') : '' }}" @if ($storedFiles['photo']) src="{{ route('profile.photo') }}" @else hidden @endif alt="Pratinjau crop foto kandidat" draggable="false">
+                                <span class="candidate-photo-crop-empty" data-photo-crop-empty @if ($storedFiles['photo']) hidden @endif><span aria-hidden="true">＋</span><strong>Pratinjau foto</strong><small>Pilih foto untuk mulai mengatur crop</small></span>
+                                <span class="candidate-photo-crop-grid" aria-hidden="true"></span>
+                                <span class="candidate-photo-crop-tag">AREA FOTO</span>
+                            </div>
+                            <div class="candidate-photo-editor-controls">
+                                <div class="candidate-photo-zoom-heading"><label class="form-label" for="photo_zoom">Zoom foto</label><output data-photo-zoom-output>1.0×</output></div>
+                                <div class="candidate-photo-zoom-control">
+                                    <button class="candidate-photo-zoom-button" type="button" data-photo-zoom-out aria-label="Perkecil foto">−</button>
+                                    <input id="photo_zoom" type="range" min="100" max="300" step="5" value="100" data-photo-zoom aria-label="Tingkat zoom foto">
+                                    <button class="candidate-photo-zoom-button" type="button" data-photo-zoom-in aria-label="Perbesar foto">+</button>
+                                </div>
+                                <label class="photo-position-control">Horizontal <input type="range" name="photo_position_x" min="0" max="100" value="{{ old('photo_position_x', $profile?->photo_position_x ?? 50) }}" data-photo-position-x><output>{{ old('photo_position_x', $profile?->photo_position_x ?? 50) }}%</output></label>
+                                <label class="photo-position-control">Vertikal <input type="range" name="photo_position_y" min="0" max="100" value="{{ old('photo_position_y', $profile?->photo_position_y ?? 50) }}" data-photo-position-y><output>{{ old('photo_position_y', $profile?->photo_position_y ?? 50) }}%</output></label>
+                                <button class="candidate-photo-reset" type="button" data-photo-crop-reset>Atur ulang crop</button>
+                                <p>Sentuh lalu geser foto untuk menentukan area potong berbentuk persegi. Zoom dan posisi akan diterapkan saat disimpan.</p>
+                            </div>
+                        </div>
+                    </div>
                     <div class="form-field form-field-wide"><label class="form-label" for="headline">Headline profesional</label><input class="form-control" id="headline" name="headline" value="{{ old('headline', $profile?->headline) }}" maxlength="140" placeholder="Contoh: Staf administrasi dengan pengalaman 2 tahun">@error('headline')<span class="field-error">{{ $message }}</span>@enderror</div>
                     <div class="form-field form-field-wide"><label class="form-label" for="summary">Ringkasan diri</label><textarea class="form-control" id="summary" name="summary" rows="4" maxlength="3000" placeholder="Ceritakan pengalaman, minat, dan hal yang ingin kamu capai.">{{ old('summary', $profile?->summary) }}</textarea>@error('summary')<span class="field-error">{{ $message }}</span>@enderror</div>
                 </div>
@@ -105,7 +131,7 @@
                     <div class="form-field form-field-wide">
                         @if ($storedFiles['cv'])
                             <div class="cv-saved"><span class="cv-file-icon">PDF</span><div><strong>CV tersimpan</strong><span>PDF pribadi · <a href="{{ route('profile.cv') }}" target="_blank" rel="noopener">Lihat / cetak</a> · <a href="{{ route('profile.cv', ['download' => 1]) }}">Unduh ↗</a></span></div></div>
-                            <label class="privacy-consent-check"><input type="checkbox" name="remove_cv" value="1"><span>Hapus CV tersimpan (diabaikan jika CV pengganti diunggah).</span></label>
+                            <label class="privacy-consent-check"><input type="checkbox" name="remove_cv" value="1" data-candidate-remove><span>Hapus CV tersimpan (diabaikan jika CV pengganti diunggah).</span></label>
                         @elseif ($profile?->cv_file_path)
                             <span class="form-hint">CV sebelumnya tidak tersedia di penyimpanan. Silakan unggah ulang CV untuk melamar.</span>
                         @endif
@@ -127,7 +153,7 @@
                             @endif
                             @if ($storedFiles[$input])
                                 <span class="candidate-document-saved">Berkas sebelumnya tersimpan privat. Unggah file baru jika ingin menggantinya.</span>
-                                <label class="privacy-consent-check"><input type="checkbox" name="{{ 'remove_'.$input }}" value="1"><span>Hapus {{ $document['label'] }} tersimpan (diabaikan jika file pengganti diunggah).</span></label>
+                                <label class="privacy-consent-check"><input type="checkbox" name="{{ 'remove_'.$input }}" value="1" data-candidate-remove><span>Hapus {{ $document['label'] }} tersimpan (diabaikan jika file pengganti diunggah).</span></label>
                             @endif
                             <input class="form-control file-input" id="{{ $input }}" name="{{ $input }}" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp">
                             <span class="form-hint">Format PDF, JPG, PNG, atau WebP. Maksimal 5 MB per berkas; file disimpan privat.</span>
@@ -136,7 +162,24 @@
                     @endforeach
                 </div>
             </section>
+            <details class="candidate-delete-verification" data-delete-verification @if ($errors->has('current_password') && collect(['remove_cv', 'remove_photo', 'remove_ktp_document', 'remove_diploma_document', 'remove_certificate_document', 'remove_other_document'])->contains(fn ($field) => old($field))) open @endif>
+                <summary>Verifikasi penghapusan berkas</summary>
+                <p>Untuk melindungi data pribadimu, masukkan kata sandi akun sebelum menghapus berkas tersimpan.</p>
+                <div class="form-field">
+                    <label class="form-label" for="candidate-delete-password">Kata sandi akun</label>
+                    <div class="password-field">
+                        <input class="form-control" id="candidate-delete-password" name="current_password" type="password" autocomplete="current-password" data-delete-password>
+                        <button class="password-toggle" type="button" data-password-toggle aria-controls="candidate-delete-password" aria-label="Tampilkan kata sandi" title="Tampilkan kata sandi" aria-pressed="false">
+                            <svg class="password-icon-show" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <svg class="password-icon-hide" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a15.7 15.7 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.5 7 10 7a10.7 10.7 0 0 0 3-.4"/></svg>
+                            <span class="visually-hidden" data-password-toggle-label>Tampilkan kata sandi</span>
+                        </button>
+                    </div>
+                    @error('current_password')<span class="field-error">{{ $message }}</span>@enderror
+                </div>
+            </details>
             <div class="profile-form-actions candidate-profile-actions"><a class="text-link" href="{{ route('dashboard') }}">Kembali ke dashboard</a><button class="button button-primary" type="submit" data-profile-save-button>Simpan profil <span aria-hidden="true">↗</span></button></div>
         </form>
+        @include('candidate.partials.account-security')
     </div>
 @endsection

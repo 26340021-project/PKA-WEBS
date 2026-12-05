@@ -42,6 +42,176 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    const photoCropEditor = document.querySelector('[data-photo-crop]');
+    const photoCropImage = photoCropEditor?.querySelector('[data-photo-crop-image]');
+    const photoCropStage = photoCropEditor?.querySelector('[data-photo-crop-stage]');
+    const photoZoomControl = photoCropEditor?.querySelector('[data-photo-zoom]');
+    let renderPhotoCrop = () => {};
+    let createPhotoCropBlob = async () => null;
+
+    if (photoCropEditor && photoCropImage && photoCropStage && photoZoomControl) {
+        const xControl = photoCropEditor.querySelector('[data-photo-position-x]');
+        const yControl = photoCropEditor.querySelector('[data-photo-position-y]');
+        const emptyState = photoCropEditor.querySelector('[data-photo-crop-empty]');
+        const zoomOutput = photoCropEditor.querySelector('[data-photo-zoom-output]');
+        const cropControls = photoCropEditor.querySelectorAll('input[type="range"], button[data-photo-zoom-in], button[data-photo-zoom-out], button[data-photo-crop-reset]');
+        let dragOrigin = null;
+
+        const markCropChanged = () => {
+            photoCropEditor.dataset.dirty = 'true';
+            photoCropEditor.dataset.cropAdjusted = 'true';
+        };
+
+        renderPhotoCrop = () => {
+            const imageReady = photoCropImage.complete && photoCropImage.naturalWidth > 0;
+            if (emptyState) emptyState.hidden = imageReady;
+            photoCropImage.hidden = !imageReady;
+            cropControls.forEach((control) => {
+                control.disabled = !imageReady;
+            });
+
+            if (!imageReady) return;
+
+            const frameWidth = photoCropStage.clientWidth;
+            const frameHeight = photoCropStage.clientHeight;
+            if (!frameWidth || !frameHeight) return;
+
+            const zoom = Number(photoZoomControl.value) / 100;
+            const x = Number(xControl?.value || 50) / 100;
+            const y = Number(yControl?.value || 50) / 100;
+            const coverScale = Math.max(frameWidth / photoCropImage.naturalWidth, frameHeight / photoCropImage.naturalHeight);
+            const imageWidth = photoCropImage.naturalWidth * coverScale * zoom;
+            const imageHeight = photoCropImage.naturalHeight * coverScale * zoom;
+            photoCropImage.style.width = `${imageWidth}px`;
+            photoCropImage.style.height = `${imageHeight}px`;
+            photoCropImage.style.left = `${(frameWidth - imageWidth) * x}px`;
+            photoCropImage.style.top = `${(frameHeight - imageHeight) * y}px`;
+
+            if (zoomOutput) zoomOutput.value = `${zoom.toFixed(1)}×`;
+            photoCropStage.setAttribute('aria-valuetext', `Zoom ${zoom.toFixed(1)} kali, posisi ${Math.round(x * 100)} persen horizontal dan ${Math.round(y * 100)} persen vertikal`);
+            photoCropStage.style.cursor = zoom > 1 || imageWidth > frameWidth || imageHeight > frameHeight ? 'grab' : 'default';
+        };
+
+        createPhotoCropBlob = async () => {
+            if (!photoCropImage.complete || !photoCropImage.naturalWidth) {
+                await new Promise((resolve, reject) => {
+                    photoCropImage.addEventListener('load', resolve, { once: true });
+                    photoCropImage.addEventListener('error', reject, { once: true });
+                });
+            }
+            if (photoCropImage.naturalWidth * photoCropImage.naturalHeight > 40000000) {
+                throw new Error('Resolusi foto terlalu besar untuk diproses. Silakan pilih foto dengan ukuran lebih kecil.');
+            }
+
+            const frameWidth = photoCropStage.clientWidth;
+            const frameHeight = photoCropStage.clientHeight;
+            const zoom = Number(photoZoomControl.value) / 100;
+            const coverScale = Math.max(frameWidth / photoCropImage.naturalWidth, frameHeight / photoCropImage.naturalHeight) * zoom;
+            const sourceWidth = frameWidth / coverScale;
+            const sourceHeight = frameHeight / coverScale;
+            const sourceX = (photoCropImage.naturalWidth - sourceWidth) * (Number(xControl?.value || 50) / 100);
+            const sourceY = (photoCropImage.naturalHeight - sourceHeight) * (Number(yControl?.value || 50) / 100);
+            const dimension = 1024;
+            const canvas = document.createElement('canvas');
+            canvas.width = dimension;
+            canvas.height = dimension;
+            const context = canvas.getContext('2d');
+            if (!context) throw new Error('Pratinjau crop tidak dapat diproses di perangkat ini.');
+            context.fillStyle = '#fff';
+            context.fillRect(0, 0, dimension, dimension);
+            context.drawImage(
+                photoCropImage,
+                Math.max(0, sourceX),
+                Math.max(0, sourceY),
+                Math.min(sourceWidth, photoCropImage.naturalWidth),
+                Math.min(sourceHeight, photoCropImage.naturalHeight),
+                0,
+                0,
+                dimension,
+                dimension,
+            );
+
+            const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+            if (!blob) throw new Error('Foto gagal dipotong. Coba pilih gambar lain.');
+
+            return blob;
+        };
+
+        photoCropImage.addEventListener('load', renderPhotoCrop);
+        photoCropImage.addEventListener('error', () => {
+            if (emptyState) {
+                emptyState.hidden = false;
+                emptyState.querySelector('small').textContent = 'Foto tidak dapat dimuat. Pilih gambar lain.';
+            }
+            photoCropImage.hidden = true;
+        });
+
+        [xControl, yControl, photoZoomControl].filter(Boolean).forEach((control) => {
+            control.addEventListener('input', () => {
+                markCropChanged();
+                renderPhotoCrop();
+            });
+        });
+
+        photoCropStage.addEventListener('pointerdown', (event) => {
+            if (!photoCropImage.complete || !photoCropImage.naturalWidth || event.button !== 0) return;
+            event.preventDefault();
+            photoCropStage.setPointerCapture(event.pointerId);
+            dragOrigin = {
+                pointerId: event.pointerId,
+                x: event.clientX,
+                y: event.clientY,
+                positionX: Number(xControl?.value || 50),
+                positionY: Number(yControl?.value || 50),
+                overflowX: Math.max(0, photoCropImage.clientWidth - photoCropStage.clientWidth),
+                overflowY: Math.max(0, photoCropImage.clientHeight - photoCropStage.clientHeight),
+            };
+            photoCropStage.style.cursor = 'grabbing';
+        });
+        photoCropStage.addEventListener('pointermove', (event) => {
+            if (!dragOrigin || dragOrigin.pointerId !== event.pointerId) return;
+            const nextX = dragOrigin.overflowX > 0
+                ? dragOrigin.positionX - (event.clientX - dragOrigin.x) / dragOrigin.overflowX * 100
+                : dragOrigin.positionX;
+            const nextY = dragOrigin.overflowY > 0
+                ? dragOrigin.positionY - (event.clientY - dragOrigin.y) / dragOrigin.overflowY * 100
+                : dragOrigin.positionY;
+            if (xControl) xControl.value = String(Math.max(0, Math.min(100, nextX)));
+            if (yControl) yControl.value = String(Math.max(0, Math.min(100, nextY)));
+            markCropChanged();
+            renderPhotoCrop();
+        });
+        const endPhotoDrag = (event) => {
+            if (!dragOrigin || dragOrigin.pointerId !== event.pointerId) return;
+            dragOrigin = null;
+            renderPhotoCrop();
+        };
+        photoCropStage.addEventListener('pointerup', endPhotoDrag);
+        photoCropStage.addEventListener('pointercancel', endPhotoDrag);
+        photoCropEditor.querySelector('[data-photo-zoom-in]')?.addEventListener('click', () => {
+            photoZoomControl.value = String(Math.min(300, Number(photoZoomControl.value) + 10));
+            photoZoomControl.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        photoCropEditor.querySelector('[data-photo-zoom-out]')?.addEventListener('click', () => {
+            photoZoomControl.value = String(Math.max(100, Number(photoZoomControl.value) - 10));
+            photoZoomControl.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        photoCropEditor.querySelector('[data-photo-crop-reset]')?.addEventListener('click', () => {
+            if (xControl) xControl.value = '50';
+            if (yControl) yControl.value = '50';
+            photoZoomControl.value = '100';
+            markCropChanged();
+            renderPhotoCrop();
+        });
+
+        if ('ResizeObserver' in window) {
+            new ResizeObserver(renderPhotoCrop).observe(photoCropStage);
+        } else {
+            window.addEventListener('resize', renderPhotoCrop);
+        }
+        renderPhotoCrop();
+    }
+
     document.querySelectorAll('[data-photo-position-x], [data-photo-position-y]').forEach((slider) => {
         const form = slider.closest('form');
         const preview = form?.querySelector('[data-photo-position-preview]');
@@ -51,6 +221,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (preview) preview.style.objectPosition = `${x}% ${y}%`;
             const output = slider.parentElement?.querySelector('output');
             if (output) output.value = `${slider.value}%`;
+            renderPhotoCrop();
         };
         slider.addEventListener('input', updatePosition);
         updatePosition();
@@ -60,14 +231,87 @@ document.addEventListener('DOMContentLoaded', () => {
         input.addEventListener('change', () => {
             const file = input.files?.[0];
             const preview = input.closest('form')?.querySelector('[data-photo-position-preview]');
-            if (!file || !preview || !file.type.startsWith('image/')) return;
-            if (preview.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl);
+            const fallbackPreview = input.closest('form')?.querySelector('[data-photo-position-fallback]');
+            const editor = input.closest('form')?.querySelector('[data-photo-crop]');
+            const cropImage = editor?.querySelector('[data-photo-crop-image]');
+            if (!file) {
+                input.setCustomValidity('');
+                if (preview?.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl);
+                if (preview?.dataset.originalSrc) {
+                    preview.src = preview.dataset.originalSrc;
+                    preview.style.display = '';
+                } else if (preview) {
+                    preview.removeAttribute('src');
+                    preview.style.display = 'none';
+                }
+                if (fallbackPreview) fallbackPreview.style.display = preview?.dataset.originalSrc ? 'none' : '';
+                if (cropImage?.dataset.objectUrl) URL.revokeObjectURL(cropImage.dataset.objectUrl);
+                if (cropImage?.dataset.originalSrc) {
+                    cropImage.src = cropImage.dataset.originalSrc;
+                    cropImage.hidden = false;
+                } else if (cropImage) {
+                    cropImage.removeAttribute('src');
+                    cropImage.hidden = true;
+                }
+                if (editor) editor.dataset.dirty = 'false';
+                renderPhotoCrop();
+                return;
+            }
+            if (!file.type.startsWith('image/')) return;
+            if (file.size > 3 * 1024 * 1024) {
+                input.setCustomValidity('Ukuran foto maksimal 3 MB.');
+                input.reportValidity();
+                return;
+            }
+            input.setCustomValidity('');
+            const priorObjectUrl = cropImage?.dataset.objectUrl || preview?.dataset.objectUrl;
+            if (priorObjectUrl) URL.revokeObjectURL(priorObjectUrl);
             const objectUrl = URL.createObjectURL(file);
-            preview.dataset.objectUrl = objectUrl;
-            preview.src = objectUrl;
-            preview.style.display = '';
+            if (preview) {
+                preview.dataset.objectUrl = objectUrl;
+                preview.src = objectUrl;
+                preview.style.display = '';
+            }
+            if (fallbackPreview) fallbackPreview.style.display = 'none';
+            if (cropImage && editor) {
+                cropImage.dataset.objectUrl = objectUrl;
+                cropImage.src = objectUrl;
+                cropImage.hidden = false;
+                const emptyState = editor.querySelector('[data-photo-crop-empty]');
+                if (emptyState) emptyState.hidden = true;
+                const xControl = editor.querySelector('[data-photo-position-x]');
+                const yControl = editor.querySelector('[data-photo-position-y]');
+                const zoomControl = editor.querySelector('[data-photo-zoom]');
+                if (xControl) xControl.value = '50';
+                if (yControl) yControl.value = '50';
+                if (zoomControl) zoomControl.value = '100';
+                editor.dataset.dirty = 'true';
+                editor.dataset.cropAdjusted = 'false';
+                renderPhotoCrop();
+            }
         });
     });
+
+    const deleteVerification = document.querySelector('[data-delete-verification]');
+    const deletePassword = deleteVerification?.querySelector('[data-delete-password]');
+    const deleteCheckboxes = document.querySelectorAll('[data-candidate-remove]');
+    const syncDeleteVerification = () => {
+        if (!deleteVerification || !deletePassword) return;
+
+        const deletionSelected = Array.from(deleteCheckboxes).some((checkbox) => {
+            const replacement = checkbox.closest('.form-field')?.querySelector('input[type="file"]');
+            return checkbox.checked && !replacement?.files.length;
+        });
+        deleteVerification.open = deletionSelected;
+        deletePassword.required = deletionSelected;
+        if (!deletionSelected) deletePassword.value = '';
+    };
+
+    deleteCheckboxes.forEach((checkbox) => {
+        checkbox.addEventListener('change', syncDeleteVerification);
+        checkbox.closest('.form-field')?.querySelector('input[type="file"]')?.addEventListener('change', syncDeleteVerification);
+    });
+    syncDeleteVerification();
 
     document.querySelectorAll('[data-candidate-email-open]').forEach((link) => {
         link.addEventListener('click', () => {
@@ -138,7 +382,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         document.addEventListener('submit', (event) => {
             const form = event.target;
-            if (!(form instanceof HTMLFormElement) || form.hasAttribute('data-async-upload')) return;
+            if (!(form instanceof HTMLFormElement) || form.hasAttribute('data-async-upload') || form.hasAttribute('data-no-loading')) return;
             if (form.method.toLowerCase() === 'get') return;
 
             showCandidateLoading('Mengirim permintaan...', 'Menyimpan perubahan dengan aman');
@@ -221,7 +465,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     document.querySelectorAll('form[data-async-upload]').forEach((form) => {
-        form.addEventListener('submit', (event) => {
+        form.addEventListener('submit', async (event) => {
             event.preventDefault();
             if (form.dataset.submitting === 'true') return;
 
@@ -322,7 +566,25 @@ document.addEventListener('DOMContentLoaded', () => {
                 restoreForm();
                 showErrors(['Proses penyimpanan terlalu lama. Periksa koneksi sebelum mencoba kembali.']);
             });
-            xhr.send(new FormData(form));
+
+            const formData = new FormData(form);
+            const cropEditor = form.querySelector('[data-photo-crop]');
+            if (cropEditor?.dataset.dirty === 'true') {
+                try {
+                    if (loadingLabel) loadingLabel.textContent = 'Menyiapkan crop foto...';
+                    const croppedPhoto = await createPhotoCropBlob();
+                    if (!croppedPhoto) throw new Error('Foto belum dapat diproses. Silakan pilih ulang foto.');
+                    formData.set('photo', croppedPhoto, 'candidate-photo.jpg');
+                    formData.set('photo_position_x', '50');
+                    formData.set('photo_position_y', '50');
+                } catch (error) {
+                    hideCandidateLoading();
+                    restoreForm();
+                    showErrors([error instanceof Error ? error.message : 'Foto gagal diproses. Silakan coba kembali.']);
+                    return;
+                }
+            }
+            xhr.send(formData);
         });
     });
 
