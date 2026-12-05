@@ -576,6 +576,10 @@ class CareerPortalTest extends TestCase
         $this->get(route('hrd.applications.index'))
             ->assertOk()
             ->assertSee($candidate->email)
+            ->assertSee('Tulis email di Gmail')
+            ->assertSee('data-candidate-email-open', false)
+            ->assertSee('data-copy-candidate-email', false)
+            ->assertSee('mail.google.com/mail/?view=cm', false)
             ->assertSee('Status kandidat');
         $this->get(route('hrd.listings.index'))
             ->assertOk()

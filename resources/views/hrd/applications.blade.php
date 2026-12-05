@@ -85,7 +85,11 @@
                     @endif
 
                     <div class="hrd-contact-actions">
-                        <a href="mailto:{{ $candidate->email }}?subject={{ rawurlencode('Lamaran: '.$application->careerListing->title) }}">Email kandidat</a>
+                        @php($emailSubject = 'Lamaran: '.$application->careerListing->title)
+                        <a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to={{ rawurlencode($candidate->email) }}&amp;su={{ rawurlencode($emailSubject) }}" target="_blank" rel="noopener noreferrer" data-candidate-email-open>Tulis email di Gmail ↗</a>
+                        <a href="mailto:{{ $candidate->email }}?subject={{ rawurlencode($emailSubject) }}" data-candidate-email-open>Buka aplikasi email</a>
+                        <button class="hrd-copy-email" type="button" data-copy-candidate-email="{{ $candidate->email }}">Salin alamat email</button>
+                        <span class="hrd-email-feedback" data-candidate-email-feedback role="status" aria-live="polite"></span>
                         @if ($whatsapp)
                             <a href="https://wa.me/{{ $whatsapp }}?text={{ rawurlencode('Halo '.$candidate->name.', saya menghubungi Anda terkait lamaran posisi '.$application->careerListing->title.'.') }}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
                         @else

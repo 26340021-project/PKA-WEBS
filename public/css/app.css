@@ -81,6 +81,8 @@ button { cursor: pointer; }
 .hrd-cover-letter { margin-top: 14px; padding: 12px; border-radius: 4px; background: #faf8f4; white-space: pre-line; }
 .hrd-contact-actions { display: flex; flex-wrap: wrap; gap: 13px; margin: 13px 0; font-size: 12px; font-weight: 700; }
 .hrd-contact-actions a { color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
+.hrd-contact-actions .hrd-copy-email { padding: 0; border: 0; color: var(--green); background: transparent; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.hrd-contact-actions .hrd-email-feedback { flex-basis: 100%; color: #35566a; font-size: 11px; font-weight: 500; line-height: 1.5; }
 .hrd-contact-actions span { color: var(--muted); }
 .hrd-status-form { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 13px 0; border-top: 1px solid var(--line); }
 .hrd-status-form .form-label { margin: 0; }
