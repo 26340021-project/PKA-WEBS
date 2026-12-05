@@ -759,9 +759,9 @@ textarea.form-control { min-height: 110px; resize: vertical; line-height: 1.7; }
     .hrd-nav-link:hover, .hrd-primary-action:hover { transform: none; }
 }
 .faq-chat-widget { position: fixed; z-index: 80; right: 22px; bottom: 20px; display: grid; justify-items: end; gap: 10px; }
-.faq-chat-toggle { width: 44px; height: 44px; min-height: 44px; display: grid; place-items: center; padding: 4px; border: 1px solid rgba(142,32,45,.2); border-radius: 14px; background: linear-gradient(145deg, #fff, #fff8eb); box-shadow: 0 8px 22px rgba(50,30,20,.2), inset 0 1px #fff; transition: transform .18s ease, box-shadow .18s ease; }
+.faq-chat-toggle { width: 44px; height: 44px; min-height: 44px; display: grid; place-items: center; justify-self: end; padding: 4px; border: 1px solid rgba(142,32,45,.2); border-radius: 14px; background: linear-gradient(145deg, #fff, #fff8eb); box-shadow: 0 8px 22px rgba(50,30,20,.2), inset 0 1px #fff; cursor: pointer; transition: transform .18s ease, box-shadow .18s ease; }
 .faq-chat-toggle:hover { box-shadow: 0 11px 26px rgba(50,30,20,.25), inset 0 1px #fff; transform: translateY(-2px); }
-.faq-chat-toggle img { width: 36px; height: 29px; object-fit: contain; }
+.faq-chat-toggle img { display: block; width: 34px; height: auto; max-width: 100%; object-fit: contain; }
 .faq-chat-panel { width: min(360px, calc(100vw - 28px)); height: min(510px, calc(100vh - 105px)); min-height: 340px; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #f0dfd5; border-radius: 12px; background: #fff; box-shadow: 0 18px 48px rgba(50,30,20,.2); }
 .faq-chat-panel[hidden] { display: none; }
 .faq-chat-header { min-height: 61px; display: flex; align-items: center; gap: 10px; padding: 10px 13px; color: #fff; background: linear-gradient(105deg, #681c27, #8e202d 72%, #a8463d); }
@@ -898,7 +898,7 @@ textarea.form-control { min-height: 110px; resize: vertical; line-height: 1.7; }
 }
 @media (max-width: 680px) {
     .faq-chat-widget { right: 12px; bottom: 12px; }
-    .faq-chat-toggle { min-height: 43px; padding: 0 12px; font-size: 10px; }
+    .faq-chat-toggle { width: 44px; height: 44px; min-height: 44px; padding: 4px; font-size: 0; }
     .hrd-account-row { grid-template-columns: 39px minmax(0,1fr) auto; gap: 9px; }
     .hrd-account-row .hrd-candidate-photo { width: 38px; height: 38px; }
     .hrd-account-row-meta { grid-column: 2; grid-row: 2; justify-items: start; display: flex; gap: 7px; }
